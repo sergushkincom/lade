@@ -1,7 +1,7 @@
-import { extensionOf } from "@/lib/transfers/format";
 import { manageMatches } from "@/lib/transfers/crypto";
+import { extensionOf } from "@/lib/transfers/format";
 import { getStore, toPublic, touch } from "@/lib/transfers/store";
-import type { ServerFileStatus, Transfer, TransferFile } from "@/lib/transfers/types";
+import { EXPIRY_OPTIONS, type ExpiryId, type ServerFileStatus, type Transfer, type TransferFile } from "@/lib/transfers/types";
 
 export async function requireManage(token: string, manageToken: string | null) {
   if (!manageToken) return null;
@@ -48,6 +48,21 @@ export async function setStatus(token: string, manageToken: string | null, statu
   const found = await requireManage(token, manageToken);
   if (!found) return null;
   const transfer = touch(found.record.transfer, { status });
+  await found.store.put({ ...found.record, transfer });
+  return toPublic(transfer);
+}
+
+export async function extendExpiry(token: string, manageToken: string | null, expiry: ExpiryId) {
+  const found = await requireManage(token, manageToken);
+  if (!found || found.record.transfer.status === "cancelled") return null;
+  const option = EXPIRY_OPTIONS.find((item) => item.id === expiry);
+  if (!option) return null;
+  const current = found.record.transfer;
+  const currentMs = new Date(current.expiresAt).getTime();
+  const base = new Date(Math.max(Date.now(), Number.isFinite(currentMs) ? currentMs : Date.now()));
+  base.setDate(base.getDate() + option.days);
+  const status = current.status === "expired" ? rollup(current.files) : current.status;
+  const transfer = touch(current, { expiresAt: base.toISOString(), status });
   await found.store.put({ ...found.record, transfer });
   return toPublic(transfer);
 }
