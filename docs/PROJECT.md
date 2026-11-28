@@ -21,6 +21,7 @@ Teams that move heavy work between themselves and a client. Design, production, 
 - Light and dark theme.
 - Storage adapter: Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, otherwise disk or memory.
 - Metadata adapter: Postgres when `DATABASE_URL` is set, otherwise a JSON file or memory.
+- Transfers page: title, recipients, expiry, download count, and status. Revoke a link or extend its expiry. Empty when nothing has been sent. The list uses the metadata adapter, including the in-memory fallback.
 
 ## Next
 
@@ -28,7 +29,7 @@ Teams that move heavy work between themselves and a client. Design, production, 
 - Real browser encryption, if it stays in the product.
 - Resume after the tab is closed (needs a protocol such as tus, or Blob multipart that can be continued).
 - PDF and short video preview.
-- Transfer history that is not tied to one browser.
+- Revoke and extend from a browser that does not hold the manage link.
 - Accounts, teams, and a simple brand on the download page.
 
 ## Constraints

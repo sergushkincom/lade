@@ -232,7 +232,7 @@ function Status({ state }: { state: Exclude<TransferView, { state: "ready" }> })
     },
     cancelled: {
       title: "This transfer was cancelled",
-      body: "The sender stopped it before the files were ready.",
+      body: "The sender closed this link.",
     },
   }[state.state];
 

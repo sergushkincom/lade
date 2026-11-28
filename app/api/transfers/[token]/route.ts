@@ -1,7 +1,7 @@
 import { fail, json } from "@/lib/http";
-import { isFileStatus, setStatus, updateFile } from "@/lib/transfers/mutate";
+import { extendExpiry, isFileStatus, setStatus, updateFile } from "@/lib/transfers/mutate";
 import { getStore, viewOf } from "@/lib/transfers/store";
-import type { Transfer } from "@/lib/transfers/types";
+import { EXPIRY_OPTIONS, type Transfer } from "@/lib/transfers/types";
 
 type Params = { params: Promise<{ token: string }> };
 
@@ -20,6 +20,14 @@ export async function PATCH(request: Request, { params }: Params) {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     return fail("Could not read that request.", 400);
+  }
+
+  if (body.action === "extend") {
+    const expiry = EXPIRY_OPTIONS.find((option) => option.id === body.expiry);
+    if (!expiry) return fail("Pick how long to extend.", 400);
+    const transfer = await extendExpiry(token, manageToken, expiry.id);
+    if (!transfer) return fail("This transfer cannot be changed.", 403);
+    return json({ transfer });
   }
 
   if (body.action === "status") {
