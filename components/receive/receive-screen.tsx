@@ -1,0 +1,280 @@
+"use client";
+
+import { DownloadIcon, FileIcon, LockIcon } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import { Logo } from "@/components/brand/logo";
+import { Button } from "@/components/ui/button";
+import { daysLeft, formatBytes } from "@/lib/transfers/format";
+import type { PublicFile, PublicTransfer, TransferView } from "@/lib/transfers/types";
+
+export function ReceiveScreen({ token }: { token: string }) {
+  const [view, setView] = useState<TransferView | null>(null);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [now, setNow] = useState<number | null>(null);
+
+  function reload() {
+    return fetch(`/api/transfers/${token}`)
+      .then((response) => response.json())
+      .then((data: TransferView) => setView(data))
+      .catch(() => setView({ state: "not-found" }));
+  }
+
+  useEffect(() => {
+    const handle = window.setTimeout(() => {
+      setNow(Date.now());
+      void reload();
+    }, 0);
+    return () => window.clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [token]);
+
+  return (
+    <div className="min-h-dvh bg-background">
+      <header className="mx-auto flex w-full max-w-[480px] items-center justify-between px-4 py-4">
+        <Link href="/" aria-label="Lade home">
+          <Logo />
+        </Link>
+        <span className="text-sm text-muted-foreground">Secure download</span>
+      </header>
+      <main className="mx-auto flex w-full max-w-[480px] flex-col px-4 pb-16">
+        {view === null ? <p className="text-sm text-muted-foreground">Loading transfer</p> : null}
+        {view && view.state !== "ready" ? <Status state={view} /> : null}
+        {view?.state === "ready" ? (
+          <Ready
+            transfer={view.transfer}
+            now={now}
+            password={password}
+            error={error}
+            busy={busy}
+            onPassword={setPassword}
+            onDownloadFile={async (file) => {
+              setBusy(true);
+              setError(null);
+              const failure = await saveFile(token, file, password);
+              setBusy(false);
+              if (failure) setError(failure);
+              else void reload();
+            }}
+            onDownloadAll={async () => {
+              setBusy(true);
+              setError(null);
+              const failure = await saveArchive(token, view.transfer.title, password);
+              setBusy(false);
+              if (failure) setError(failure);
+              else void reload();
+            }}
+          />
+        ) : null}
+      </main>
+    </div>
+  );
+}
+
+function Ready({
+  transfer,
+  now,
+  password,
+  error,
+  busy,
+  onPassword,
+  onDownloadFile,
+  onDownloadAll,
+}: {
+  transfer: PublicTransfer;
+  now: number | null;
+  password: string;
+  error: string | null;
+  busy: boolean;
+  onPassword: (value: string) => void;
+  onDownloadFile: (file: PublicFile) => void;
+  onDownloadAll: () => void;
+}) {
+  const total = transfer.files.reduce((sum, file) => sum + file.size, 0);
+  const left = now === null ? null : daysLeft(transfer.expiresAt, now);
+  const letter = transfer.senderName.slice(0, 1).toUpperCase();
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center gap-3">
+        <span className="flex size-9 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background">
+          {letter}
+        </span>
+        <div>
+          <p className="text-sm font-medium">{transfer.senderName}</p>
+          <p className="text-xs text-muted-foreground">
+            sent you {transfer.files.length} {transfer.files.length === 1 ? "file" : "files"} · {formatBytes(total)}
+          </p>
+        </div>
+      </div>
+      <div>
+        <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">{transfer.title}</h1>
+        {transfer.message ? <p className="mt-2 text-sm text-muted-foreground">{transfer.message}</p> : null}
+      </div>
+      <div className="flex flex-wrap gap-2">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-primary">
+          <span className="size-1.5 rounded-full bg-primary" />
+          {left === null ? "Checking expiry" : `Expires in ${left} ${left === 1 ? "day" : "days"}`}
+        </span>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {transfer.files.map((file) => (
+          <li key={file.id} className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5">
+            <FileThumb token={transfer.token} file={file} password={password} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium">{file.name}</span>
+              <span className="block text-xs text-muted-foreground tabular-nums">{formatBytes(file.size)}</span>
+            </span>
+            <Button type="button" variant="ghost" size="icon" aria-label={`Download ${file.name}`} disabled={busy} onClick={() => onDownloadFile(file)}>
+              <DownloadIcon />
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {transfer.passwordRequired ? (
+        <div className="flex flex-col gap-2">
+          <label htmlFor="receive-password" className="text-sm">
+            Password from the sender
+          </label>
+          <div className="flex items-center gap-2 rounded-lg border border-primary bg-card px-3">
+            <LockIcon className="size-4 text-primary" />
+            <input
+              id="receive-password"
+              type="password"
+              value={password}
+              autoComplete="off"
+              onChange={(event) => onPassword(event.target.value)}
+              className="h-11 w-full bg-transparent text-sm outline-none"
+            />
+          </div>
+        </div>
+      ) : null}
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      <Button type="button" className="h-11 w-full" disabled={busy} onClick={onDownloadAll}>
+        <DownloadIcon data-icon="inline-start" />
+        Download all .zip
+      </Button>
+      <p className="text-center text-xs text-muted-foreground">
+        {transfer.downloadLimit
+          ? `${transfer.downloadCount} of ${transfer.downloadLimit} downloads used`
+          : transfer.downloadCount > 0
+            ? `${transfer.downloadCount} downloads`
+            : "No download limit"}
+      </p>
+    </div>
+  );
+}
+
+function FileThumb({ token, file, password }: { token: string; file: PublicFile; password: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  const image = /^image\/(png|jpeg|gif|webp)$/.test(file.mime) && file.size < 8 * 1024 * 1024;
+
+  useEffect(() => {
+    if (!image) return;
+    let url = "";
+    const controller = new AbortController();
+    const headers: Record<string, string> = {};
+    if (password) headers["x-lade-password"] = password;
+    fetch(`/api/transfers/${token}/files/${file.id}?preview=1`, { headers, signal: controller.signal })
+      .then((response) => (response.ok ? response.blob() : null))
+      .then((blob) => {
+        if (!blob) return;
+        url = URL.createObjectURL(blob);
+        setSrc(url);
+      })
+      .catch(() => undefined);
+    return () => {
+      controller.abort();
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [file, image, password, token]);
+
+  if (src) {
+    // Blob URLs are created in the browser, so the image optimizer cannot fetch them.
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={src} alt="" className="size-10 rounded-lg object-cover" />;
+  }
+  return (
+    <span className="flex size-10 items-center justify-center rounded-lg bg-surface-2 text-muted-foreground">
+      <FileIcon className="size-4" />
+    </span>
+  );
+}
+
+function Status({ state }: { state: Exclude<TransferView, { state: "ready" }> }) {
+  const copy = {
+    "not-found": {
+      title: "This link does not exist",
+      body: "Check the address, or ask the sender for a new one.",
+    },
+    expired: {
+      title: "This transfer has expired",
+      body: "The link is closed. Ask the sender to make a new one.",
+    },
+    failed: {
+      title: "This transfer did not finish",
+      body: "The upload failed before the files were ready.",
+    },
+    uploading: {
+      title: "Still uploading",
+      body: "The sender has not finished this transfer yet.",
+    },
+    cancelled: {
+      title: "This transfer was cancelled",
+      body: "The sender stopped it before the files were ready.",
+    },
+  }[state.state];
+
+  return (
+    <div className="flex flex-col gap-3 py-10">
+      <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
+      <p className="text-sm text-muted-foreground">{copy.body}</p>
+      <Button variant="outline" className="mt-2 w-fit" asChild>
+        <Link href="/">New transfer</Link>
+      </Button>
+    </div>
+  );
+}
+
+async function saveFile(token: string, file: PublicFile, password: string) {
+  const headers: Record<string, string> = {};
+  if (password) headers["x-lade-password"] = password;
+  const response = await fetch(`/api/transfers/${token}/files/${file.id}`, { headers });
+  if (!response.ok) return readError(response);
+  const blob = await response.blob();
+  downloadBlob(blob, file.name);
+  return null;
+}
+
+async function saveArchive(token: string, title: string, password: string) {
+  const response = await fetch(`/api/transfers/${token}/archive`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ password }),
+  });
+  if (!response.ok) return readError(response);
+  const blob = await response.blob();
+  downloadBlob(blob, `${title || "transfer"}.zip`);
+  return null;
+}
+
+async function readError(response: Response) {
+  try {
+    const data = (await response.json()) as { message?: string };
+    return data.message ?? "Download failed.";
+  } catch {
+    return "Download failed.";
+  }
+}
+
+function downloadBlob(blob: Blob, name: string) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = name;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
