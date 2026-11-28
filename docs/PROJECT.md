@@ -16,12 +16,12 @@ Teams that move heavy work between themselves and a client. Design, production, 
 - Expiry is real. Password and download limit are real checks. End-to-end encryption and email alerts are switches that are stored, not features that run.
 - Upload with progress, pause, and retry. Local uploads resume from the last finished chunk. Blob uploads retry the file.
 - Link screen with copy, share, and a QR code.
-- Recipient page: file list, image preview, one file or a zip, password, expiry.
+- Recipient page: file list, image preview, one file or a zip, password, and a bar for the time left on the link.
 - Empty and error states: nothing to send, file too large, empty file, duplicate name, link missing, expired, upload failed, cancelled, download limit.
 - Light and dark theme.
 - Storage adapter: Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, otherwise disk or memory.
 - Metadata adapter: Postgres when `DATABASE_URL` is set, otherwise a JSON file or memory.
-- Transfers page: title, recipients, expiry, download count, and status. Revoke a link or extend its expiry. Empty when nothing has been sent. The list uses the metadata adapter, including the in-memory fallback.
+- Transfers page: title, recipients, time left until the link expires, download count, and status. Revoke a link or extend its expiry. Empty when nothing has been sent. The list uses the metadata adapter, including the in-memory fallback.
 
 ## Next
 
