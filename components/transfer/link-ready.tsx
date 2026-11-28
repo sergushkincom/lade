@@ -65,7 +65,7 @@ export function LinkReady({
   const mailto = `mailto:${transfer.recipients.join(",")}?subject=${encodeURIComponent(transfer.title)}&body=${encodeURIComponent(href)}`;
 
   return (
-    <section className="mx-auto flex w-full max-w-xl flex-col px-4 py-4 lg:px-0">
+    <section className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pt-2 pb-4 lg:min-h-[calc(100dvh-4rem)] lg:px-0">
       <div className="flex justify-start">
         <Button type="button" variant="ghost" size="icon" aria-label="Close" onClick={onClose}>
           <XIcon />
@@ -78,7 +78,7 @@ export function LinkReady({
         <h1 className="mt-4 text-2xl font-semibold tracking-tight">Link ready</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {transfer.files.length} files · {formatBytes(total)}
-          {transfer.passwordRequired ? " · password on" : ""}
+          {transfer.e2ee ? " · encrypted" : ""}
         </p>
       </div>
       <div className="mt-5 flex justify-center rounded-2xl border bg-white p-4">
@@ -100,27 +100,15 @@ export function LinkReady({
         <Row label="Password" value={transfer.passwordRequired ? "On" : "Off"} />
         <Row
           label="Downloads"
-          value={transfer.downloadLimit ? `0 of ${transfer.downloadLimit}` : "No limit"}
+          value={transfer.downloadLimit ? `${transfer.downloadCount} of ${transfer.downloadLimit}` : "No limit"}
         />
         <Row label="Notify me" value={transfer.notify === "off" ? "Off" : transfer.notify === "first" ? "First download" : "Every download"} />
       </dl>
       {transfer.delivery === "email" ? (
         <p className="mt-3 text-xs text-muted-foreground">Email is not connected yet. Copy the link and send it yourself.</p>
       ) : null}
-      <div className="mt-4 flex gap-2">
-        <Button type="button" variant="outline" className="h-11 flex-1" asChild>
-          <a href={mailto}>
-            <MailIcon data-icon="inline-start" />
-            Email
-          </a>
-        </Button>
-        <Button type="button" className="h-11 flex-1" onClick={share}>
-          <ShareIcon data-icon="inline-start" />
-          Share
-        </Button>
-      </div>
-      <div className="mt-4">
-        <h2 className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase">Replace a file</h2>
+      <details className="mt-4">
+        <summary className="cursor-pointer text-xs font-medium text-muted-foreground">Replace a file</summary>
         <ul className="mt-2 flex flex-col gap-2">
           {transfer.files.map((file) => (
             <li key={file.id} className="flex items-center justify-between gap-3 text-sm">
@@ -140,7 +128,18 @@ export function LinkReady({
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-xs text-muted-foreground">The link stays the same. Recipients see the new file.</p>
+      </details>
+      <div className="mt-auto flex gap-2 pt-6">
+        <Button type="button" variant="outline" className="h-11 flex-1" asChild>
+          <a href={mailto}>
+            <MailIcon data-icon="inline-start" />
+            Email
+          </a>
+        </Button>
+        <Button type="button" className="h-11 flex-1" onClick={share}>
+          <ShareIcon data-icon="inline-start" />
+          Share
+        </Button>
       </div>
     </section>
   );

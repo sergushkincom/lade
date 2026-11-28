@@ -6,15 +6,8 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
-export function DropZone({
-  onFiles,
-  onFolder,
-}: {
-  onFiles: (files: File[]) => void;
-  onFolder: (files: File[]) => void;
-}) {
+export function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const folderRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
 
   return (
@@ -60,33 +53,11 @@ export function DropZone({
           event.target.value = "";
         }}
       />
-      <input
-        ref={folderRef}
-        type="file"
-        multiple
-        className="sr-only"
-        onChange={(event) => {
-          onFolder([...(event.target.files ?? [])]);
-          event.target.value = "";
-        }}
-      />
-      <div className="flex shrink-0 gap-2">
-        <Button type="button" variant="outline" className="bg-card" onClick={() => inputRef.current?.click()}>
-          Browse
-        </Button>
-        <Button type="button" variant="ghost" className="hidden sm:inline-flex" onClick={() => openFolder(folderRef.current)}>
-          Folder
-        </Button>
-      </div>
+      <Button type="button" variant="outline" className="shrink-0 bg-card" onClick={() => inputRef.current?.click()}>
+        Browse
+      </Button>
     </div>
   );
-}
-
-function openFolder(input: HTMLInputElement | null) {
-  if (!input) return;
-  input.setAttribute("webkitdirectory", "");
-  input.setAttribute("directory", "");
-  input.click();
 }
 
 async function readDrop(data: DataTransfer) {

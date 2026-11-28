@@ -23,6 +23,7 @@ export type CreateInput = {
   title: string;
   message: string;
   senderName: string;
+  senderEmail: string;
   recipients: string[];
   delivery: DeliveryMode;
   expiry: ExpiryId;
@@ -43,6 +44,7 @@ export function parseCreate(body: unknown): { input: CreateInput } | { error: st
   const title = clean(raw.title, 140);
   const message = clean(raw.message, 2000);
   const senderName = clean(raw.senderName, 80) || "Sender";
+  const senderEmail = clean(raw.senderEmail, 120).toLowerCase();
   const delivery = raw.delivery === "email" ? "email" : "link";
   const expiry = EXPIRY_OPTIONS.some((option) => option.id === raw.expiry)
     ? (raw.expiry as ExpiryId)
@@ -64,8 +66,8 @@ export function parseCreate(body: unknown): { input: CreateInput } | { error: st
 
   if (!title) return { error: "Add a title before sending." };
   if (files.length === 0) return { error: "Add at least one file." };
-  if (delivery === "email" && recipients.length === 0) {
-    return { error: "Add an email address, or switch to a link." };
+  if (delivery === "email" && (recipients.length === 0 || !emailPattern.test(senderEmail))) {
+    return { error: "Add your email and at least one recipient, or switch to a link." };
   }
   if (passwordEnabled && password.length < 4) {
     return { error: "Use a password of at least 4 characters." };
@@ -94,6 +96,7 @@ export function parseCreate(body: unknown): { input: CreateInput } | { error: st
       title,
       message,
       senderName,
+      senderEmail,
       recipients,
       delivery,
       expiry,
@@ -135,6 +138,7 @@ export async function createTransfer(input: CreateInput) {
     title: input.title,
     message: input.message,
     senderName: input.senderName,
+    senderEmail: input.senderEmail,
     recipients: input.recipients,
     delivery: input.delivery,
     expiresAt: expiresAtFrom(input.expiry, new Date()),

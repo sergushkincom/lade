@@ -49,6 +49,7 @@ export type Transfer = {
   title: string;
   message: string;
   senderName: string;
+  senderEmail: string;
   recipients: string[];
   delivery: DeliveryMode;
   expiresAt: string;

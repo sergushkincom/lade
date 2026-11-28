@@ -30,6 +30,7 @@ export function manageTokenFor(token: string) {
 export type DraftOptions = {
   title: string;
   message: string;
+  from: string;
   recipients: string[];
   delivery: "email" | "link";
   expiry: string;

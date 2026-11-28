@@ -40,7 +40,7 @@ export function ReceiveScreen({ token }: { token: string }) {
         </Link>
         <span className="text-sm text-muted-foreground">Secure download</span>
       </header>
-      <main className="mx-auto flex w-full max-w-[480px] flex-col px-4 pb-16">
+      <main className="mx-auto flex min-h-[calc(100dvh-4.5rem)] w-full max-w-[440px] flex-col px-4 pb-6">
         {view === null ? <p className="text-sm text-muted-foreground">Loading transfer</p> : null}
         {view && view.state !== "ready" ? <Status state={view} /> : null}
         {view?.state === "ready" ? (
@@ -98,7 +98,7 @@ function Ready({
   const letter = transfer.senderName.slice(0, 1).toUpperCase();
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4">
       <div className="flex items-center gap-3">
         <span className="flex size-9 items-center justify-center rounded-full bg-foreground text-sm font-medium text-background">
           {letter}
@@ -114,11 +114,17 @@ function Ready({
         <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">{transfer.title}</h1>
         {transfer.message ? <p className="mt-2 text-sm text-muted-foreground">{transfer.message}</p> : null}
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-primary">
           <span className="size-1.5 rounded-full bg-primary" />
           {left === null ? "Checking expiry" : `Expires in ${left} ${left === 1 ? "day" : "days"}`}
         </span>
+        {transfer.e2ee ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted-foreground">
+            <LockIcon className="size-3" />
+            End-to-end encrypted
+          </span>
+        ) : null}
       </div>
       <ul className="flex flex-col gap-2">
         {transfer.files.map((file) => (
@@ -153,17 +159,19 @@ function Ready({
         </div>
       ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
-      <Button type="button" className="h-11 w-full" disabled={busy} onClick={onDownloadAll}>
+      <div className="mt-auto pt-8">
+      <Button type="button" className="h-12 w-full" disabled={busy} onClick={onDownloadAll}>
         <DownloadIcon data-icon="inline-start" />
         Download all .zip
       </Button>
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="mt-3 text-center text-xs text-muted-foreground">
         {transfer.downloadLimit
           ? `${transfer.downloadCount} of ${transfer.downloadLimit} downloads used`
           : transfer.downloadCount > 0
             ? `${transfer.downloadCount} downloads`
             : "No download limit"}
       </p>
+      </div>
     </div>
   );
 }

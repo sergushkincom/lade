@@ -30,10 +30,11 @@ type LocalFile = {
 };
 
 const initialOptions: DeliveryOptions = {
+  from: "",
   title: "",
   message: "",
   recipients: [],
-  delivery: "link",
+  delivery: "email",
   expiry: "7d",
   passwordEnabled: false,
   password: "",
@@ -142,7 +143,12 @@ export function Composer() {
     setOptions((current) => ({ ...current, ...patch }));
   }
 
-  const blocked = files.some((file) => file.status !== "ready") || files.length === 0 || options.title.trim() === "" || (options.passwordEnabled && options.password.length < 4) || (options.delivery === "email" && options.recipients.length === 0);
+  const blocked =
+    files.some((file) => file.status !== "ready") ||
+    files.length === 0 ||
+    options.title.trim() === "" ||
+    (options.passwordEnabled && options.password.length < 4) ||
+    (options.delivery === "email" && (options.recipients.length === 0 || !options.from.includes("@")));
 
   async function send() {
     if (blocked || sending) return;
@@ -154,6 +160,7 @@ export function Composer() {
         body: JSON.stringify({
           ...options,
           senderName: readWorkspace(),
+          senderEmail: options.from,
           downloadLimit: options.downloadLimit ? Number(options.downloadLimit) : null,
           files: files.map((file) => ({
             name: file.name,
@@ -342,14 +349,16 @@ export function Composer() {
   }
 
   const total = files.reduce((sum, file) => sum + Math.max(0, file.file.size), 0);
-  const progressFiles: ProgressFile[] = files.map((file) => ({
-    id: file.id,
-    name: file.name,
-    size: file.file.size,
-    loaded: file.status === "done" ? file.file.size : file.bytesUploaded,
-    status: file.status === "done" ? "done" : file.status === "error" ? "error" : file.status === "paused" ? "paused" : file.status === "uploading" ? "uploading" : "queued",
-    error: file.error,
-  }));
+  const progressFiles: ProgressFile[] = files
+    .map((file) => ({
+      id: file.id,
+      name: file.name,
+      size: file.file.size,
+      loaded: file.status === "done" ? file.file.size : file.bytesUploaded,
+      status: file.status === "done" ? "done" as const : file.status === "error" ? "error" as const : file.status === "paused" ? "paused" as const : file.status === "uploading" ? "uploading" as const : "queued" as const,
+      error: file.error,
+    }))
+    .sort((a, b) => rank(a.status) - rank(b.status));
 
   if (phase === "ready" && transfer) {
     return <LinkReady transfer={transfer} onClose={() => setPhase("compose")} onReplace={replaceReady} />;
@@ -377,7 +386,7 @@ export function Composer() {
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-4 pb-28 lg:px-8 lg:py-6 lg:pb-6">
+      <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-1 pb-28 lg:px-8 lg:pt-2 lg:pb-8">
       <div className="flex items-center justify-between lg:hidden">
         <Button type="button" variant="ghost" size="icon" aria-label="Clear draft" onClick={() => resetDraft(setFiles, setOptions)}>
           <XIcon />
@@ -393,31 +402,27 @@ export function Composer() {
       ) : null}
       <div className="hidden items-end justify-between gap-4 lg:flex">
         <div>
-          <p className="text-xs text-muted-foreground">Transfers / New</p>
-          <h1 className="mt-2 text-[28px] leading-none font-semibold tracking-[-0.03em]">New transfer</h1>
+          <h1 className="text-[28px] leading-none font-semibold tracking-[-0.03em]">New transfer</h1>
           <p className="mt-2 text-sm text-muted-foreground">Nothing leaves your machine until you press send.</p>
         </div>
         <p className="text-xs text-muted-foreground">{savedAt ? `Draft saved ${formatClock(savedAt)}` : "Draft"}</p>
       </div>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-6">
-        <div className="flex min-w-0 flex-col gap-4">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_332px] lg:items-stretch lg:gap-5">
+        <DeliveryPanel options={options} onChange={patchOptions} onSubmit={send} disabled={blocked || phase === "uploading"} sending={sending} />
+        <div className="order-3 flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
           <div className={cn(files.length > 0 && "hidden lg:block")}>
-            <DropZone onFiles={addFiles} onFolder={addFiles} />
+            <DropZone onFiles={addFiles} />
           </div>
           {files.length === 0 ? (
             <p className="text-sm text-muted-foreground lg:hidden">Add files to start a transfer. Nothing is uploaded until you create the link.</p>
           ) : (
             <div className="flex flex-col gap-2">
-              <p className="text-xs font-medium tracking-[0.08em] text-muted-foreground uppercase lg:hidden">Files · {files.length}</p>
+              <p className="text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase lg:hidden">Files · {files.length}</p>
               <FileTable
                 rows={files.map(toRow)}
                 onRename={(id) => {
                   const file = files.find((item) => item.id === id);
                   if (file) setRename({ id, name: file.name });
-                }}
-                onReplace={(id) => {
-                  replaceId.current = id;
-                  replaceRef.current?.click();
                 }}
                 onRemove={(id) => setFiles((current) => revalidate(current.filter((file) => file.id !== id), maxBytes))}
                 onAdd={() => addRef.current?.click()}
@@ -427,7 +432,6 @@ export function Composer() {
           )}
           <RecentList transfers={recent} query={query} now={now} />
         </div>
-        <DeliveryPanel options={options} onChange={patchOptions} onSubmit={send} disabled={blocked || phase === "uploading"} sending={sending} />
       </div>
       <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background px-4 py-3 lg:hidden">
         <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
@@ -471,6 +475,18 @@ export function Composer() {
             onChange={(event) => setRename((current) => (current ? { ...current, name: event.target.value } : current))}
           />
           <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                if (!rename) return;
+                replaceId.current = rename.id;
+                setRename(null);
+                replaceRef.current?.click();
+              }}
+            >
+              Replace
+            </Button>
             <Button
               type="button"
               onClick={() => {
@@ -533,6 +549,12 @@ function recentMeta(transfer: PublicTransfer, now: number | null) {
   if (transfer.downloadLimit) return `${transfer.downloadCount} / ${transfer.downloadLimit} downloads`;
   if (transfer.downloadCount > 0) return `${transfer.downloadCount} downloads`;
   return "Ready";
+}
+
+function rank(status: ProgressFile["status"]) {
+  if (status === "done") return 0;
+  if (status === "uploading") return 2;
+  return 1;
 }
 
 function toRow(file: LocalFile): FileRow {

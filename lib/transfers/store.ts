@@ -202,6 +202,7 @@ export function toPublic(transfer: Transfer): PublicTransfer {
     title: transfer.title,
     message: transfer.message,
     senderName: transfer.senderName,
+    senderEmail: transfer.senderEmail,
     recipients: transfer.recipients,
     delivery: transfer.delivery,
     expiresAt: transfer.expiresAt,

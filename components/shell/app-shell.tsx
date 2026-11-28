@@ -2,8 +2,8 @@
 
 import {
   ArrowLeftRightIcon,
+  ChevronDownIcon,
   FolderDownIcon,
-  HardDriveIcon,
   InboxIcon,
   SearchIcon,
   SendIcon,
@@ -40,7 +40,7 @@ const nav = [
   { href: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 
-const quota = 100 * 1024 ** 3;
+const quota = 1000 * 1024 ** 3;
 
 export function AppShell({
   children,
@@ -83,7 +83,7 @@ export function AppShell({
   }, []);
 
   const used = Math.min(quota, meta.bytesUsed ?? 0);
-  const ratio = Math.max(0.02, Math.min(1, used / quota));
+  const ratio = Math.min(1, used / quota);
 
   return (
     <SearchContext.Provider value={query}>
@@ -104,6 +104,7 @@ export function AppShell({
                     </AvatarFallback>
                   </Avatar>
                   <span className="truncate">{workspace}</span>
+                  <ChevronDownIcon className="ml-auto size-4 text-muted-foreground" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent align="start" className="w-64">
@@ -152,34 +153,38 @@ export function AppShell({
           </nav>
           <div className="mt-auto p-3">
             <div className="rounded-xl bg-surface-2 px-3 py-3">
-              <div className="flex items-center gap-2 text-xs font-medium">
-                <HardDriveIcon className="size-3.5 text-muted-foreground" />
-                Storage
-              </div>
+              <p className="text-xs font-medium">Storage</p>
               <div className="mt-2 h-1 overflow-hidden rounded-full bg-track">
-                <div className="h-full rounded-full bg-primary" style={{ width: `${ratio * 100}%` }} />
+                <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, ratio * 100)}%` }} />
               </div>
-              <p className="mt-2 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
-                {formatBytes(used)} / 100 GB
+              <p className="mt-2 text-xs text-muted-foreground tabular-nums">
+                {formatBytes(used)} / 1000 GB
               </p>
-              <p className="mt-1 text-[11px] text-muted-foreground whitespace-nowrap">
-                {meta.storage === "blob" ? "Blob storage" : "On this machine"}
-              </p>
+              <p className="mt-1 text-[11px] text-muted-foreground">Team plan · renews 1 Jan</p>
             </div>
           </div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col lg:overflow-hidden">
           <header
             className={cn(
-              "items-center gap-3 border-b border-border px-4 py-3 lg:flex lg:px-6",
+              "h-14 items-center gap-3 px-4 lg:flex lg:px-8",
               bareOnMobile ? "hidden lg:flex" : "flex",
             )}
           >
             <Link href="/" className="lg:hidden" aria-label="Lade home">
               <Logo />
             </Link>
-            <div className="ml-auto hidden w-full max-w-sm items-center gap-2 lg:flex">
-              <div className="relative min-w-0 flex-1">
+            <p className="hidden text-sm text-muted-foreground lg:block">
+              {pathname === "/" ? (
+                <>
+                  Transfers <span className="px-1">/</span> <span className="text-foreground">New</span>
+                </>
+              ) : (
+                <span className="text-foreground capitalize">{pathname.slice(1)}</span>
+              )}
+            </p>
+            <div className="ml-auto hidden items-center gap-2 lg:flex">
+              <div className="relative w-56">
                 <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   ref={searchRef}
@@ -187,9 +192,9 @@ export function AppShell({
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder="Search transfers"
                   aria-label="Search transfers"
-                  className="h-9 rounded-lg pr-12 pl-8"
+                  className="h-9 rounded-full pr-12 pl-8"
                 />
-                <Kbd className="absolute top-1/2 right-2 -translate-y-1/2">/</Kbd>
+                <Kbd className="absolute top-1/2 right-2 -translate-y-1/2">HK</Kbd>
               </div>
               <ThemeToggle />
             </div>

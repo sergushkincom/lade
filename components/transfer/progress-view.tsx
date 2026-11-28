@@ -51,7 +51,7 @@ export function ProgressView({
   const remaining = speed > 1 ? (total - loaded) / speed : Number.POSITIVE_INFINITY;
 
   return (
-    <section className="mx-auto flex min-h-[calc(100dvh-4rem)] w-full max-w-xl flex-col px-4 py-4 lg:min-h-0 lg:px-0 lg:py-2">
+    <section className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pt-3 pb-4 lg:min-h-[calc(100dvh-4rem)] lg:px-0">
       <header className="flex items-center justify-between">
         <Button type="button" variant="ghost" size="icon" aria-label="Hide progress" onClick={onHide}>
           <ChevronDownIcon />
@@ -68,7 +68,7 @@ export function ProgressView({
           <PauseIcon />
         </Button>
       </header>
-      <p className="mt-6 text-sm text-muted-foreground">{title}</p>
+      <p className="mt-5 text-sm">{title}</p>
       <p className="mt-2 flex items-end gap-2" aria-live="polite">
         <span className="text-7xl leading-none font-semibold tracking-[-0.05em] tabular-nums">{percent}</span>
         <span className="mb-2 text-2xl text-muted-foreground">%</span>
