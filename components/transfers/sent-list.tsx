@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useShellQuery } from "@/components/shell/app-shell";
+import { ExpiryMeter } from "@/components/transfer/expiry-meter";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -63,7 +64,11 @@ export function SentList() {
     const handle = window.setTimeout(() => {
       void load();
     }, 0);
-    return () => window.clearTimeout(handle);
+    const tick = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => {
+      window.clearTimeout(handle);
+      window.clearInterval(tick);
+    };
   }, []);
 
   async function extend(transfer: PublicTransfer, expiry: ExpiryId) {
@@ -170,7 +175,7 @@ export function SentList() {
                 <tr>
                   <th className="px-4 py-2 text-left font-medium">Title</th>
                   <th className="px-2 py-2 text-left font-medium">Recipients</th>
-                  <th className="w-36 px-2 py-2 text-left font-medium">Expires</th>
+                  <th className="w-40 px-2 py-2 text-left font-medium">Expires</th>
                   <th className="w-28 px-2 py-2 text-right font-medium">Downloads</th>
                   <th className="w-28 px-2 py-2 text-left font-medium">Status</th>
                   <th className="w-44 px-4 py-2 text-right font-medium">
@@ -191,7 +196,14 @@ export function SentList() {
                         {recipientLabel(transfer)}
                       </span>
                     </td>
-                    <td className="px-2 py-3 tabular-nums text-muted-foreground">{formatDay(transfer.expiresAt)}</td>
+                    <td className="px-2 py-3">
+                      <ExpiryMeter
+                        expiresAt={transfer.expiresAt}
+                        createdAt={transfer.createdAt}
+                        now={now}
+                        closed={transfer.status === "expired"}
+                      />
+                    </td>
                     <td className="px-2 py-3 text-right tabular-nums">{downloadLabel(transfer)}</td>
                     <td className="px-2 py-3">
                       <StatusPill transfer={transfer} now={now} />
@@ -226,9 +238,16 @@ export function SentList() {
                   <StatusPill transfer={transfer} now={now} />
                 </div>
                 <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                  <div>
+                  <div className="min-w-0">
                     <dt className="text-xs text-muted-foreground">Expires</dt>
-                    <dd className="mt-0.5 tabular-nums">{formatDay(transfer.expiresAt)}</dd>
+                    <dd className="mt-1">
+                      <ExpiryMeter
+                        expiresAt={transfer.expiresAt}
+                        createdAt={transfer.createdAt}
+                        now={now}
+                        closed={transfer.status === "expired"}
+                      />
+                    </dd>
                   </div>
                   <div>
                     <dt className="text-xs text-muted-foreground">Downloads</dt>

@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Logo } from "@/components/brand/logo";
+import { ExpiryMeter } from "@/components/transfer/expiry-meter";
 import { Button } from "@/components/ui/button";
-import { daysLeft, formatBytes } from "@/lib/transfers/format";
+import { formatBytes } from "@/lib/transfers/format";
 import type { PublicFile, PublicTransfer, TransferView } from "@/lib/transfers/types";
 
 export function ReceiveScreen({ token }: { token: string }) {
@@ -28,7 +29,11 @@ export function ReceiveScreen({ token }: { token: string }) {
       setNow(Date.now());
       void reload();
     }, 0);
-    return () => window.clearTimeout(handle);
+    const tick = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => {
+      window.clearTimeout(handle);
+      window.clearInterval(tick);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [token]);
 
@@ -42,7 +47,7 @@ export function ReceiveScreen({ token }: { token: string }) {
       </header>
       <main className="mx-auto flex min-h-[calc(100dvh-4.5rem)] w-full max-w-[440px] flex-col px-4 pb-6">
         {view === null ? <p className="text-sm text-muted-foreground">Loading transfer</p> : null}
-        {view && view.state !== "ready" ? <Status state={view} /> : null}
+        {view && view.state !== "ready" ? <Status state={view} now={now} /> : null}
         {view?.state === "ready" ? (
           <Ready
             transfer={view.transfer}
@@ -94,7 +99,6 @@ function Ready({
   onDownloadAll: () => void;
 }) {
   const total = transfer.files.reduce((sum, file) => sum + file.size, 0);
-  const left = now === null ? null : daysLeft(transfer.expiresAt, now);
   const letter = transfer.senderName.slice(0, 1).toUpperCase();
 
   return (
@@ -114,18 +118,18 @@ function Ready({
         <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.03em]">{transfer.title}</h1>
         {transfer.message ? <p className="mt-2 text-sm text-muted-foreground">{transfer.message}</p> : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-1 text-xs font-medium text-primary">
-          <span className="size-1.5 rounded-full bg-primary" />
-          {left === null ? "Checking expiry" : `Expires in ${left} ${left === 1 ? "day" : "days"}`}
+      <ExpiryMeter
+        expiresAt={transfer.expiresAt}
+        createdAt={transfer.createdAt}
+        now={now}
+        closed={transfer.status === "expired"}
+      />
+      {transfer.e2ee ? (
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted-foreground">
+          <LockIcon className="size-3" />
+          End-to-end encrypted
         </span>
-        {transfer.e2ee ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted-foreground">
-            <LockIcon className="size-3" />
-            End-to-end encrypted
-          </span>
-        ) : null}
-      </div>
+      ) : null}
       <ul className="flex flex-col gap-2">
         {transfer.files.map((file) => (
           <li key={file.id} className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5">
@@ -212,7 +216,7 @@ function FileThumb({ token, file, password }: { token: string; file: PublicFile;
   );
 }
 
-function Status({ state }: { state: Exclude<TransferView, { state: "ready" }> }) {
+function Status({ state, now }: { state: Exclude<TransferView, { state: "ready" }>; now: number | null }) {
   const copy = {
     "not-found": {
       title: "This link does not exist",
@@ -240,6 +244,9 @@ function Status({ state }: { state: Exclude<TransferView, { state: "ready" }> })
     <div className="flex flex-col gap-3 py-10">
       <h1 className="text-2xl font-semibold tracking-tight">{copy.title}</h1>
       <p className="text-sm text-muted-foreground">{copy.body}</p>
+      {state.state === "expired" ? (
+        <ExpiryMeter expiresAt={state.expiresAt} now={now} closed className="mt-1" />
+      ) : null}
       <Button variant="outline" className="mt-2 w-fit" asChild>
         <Link href="/">New transfer</Link>
       </Button>

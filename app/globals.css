@@ -150,3 +150,27 @@
     color: var(--primary-foreground);
   }
 }
+
+.expiry-meter-fill {
+  transform-origin: left center;
+  animation: expiry-meter-in 640ms ease both;
+  transition:
+    width 640ms ease,
+    background-color 200ms ease;
+}
+
+@keyframes expiry-meter-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .expiry-meter-fill {
+    animation: none;
+    transition: none;
+  }
+}

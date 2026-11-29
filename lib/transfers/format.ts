@@ -59,9 +59,35 @@ export function formatClock(date: Date) {
   }).format(date);
 }
 
+const DAY_MS = 86_400_000;
+
 export function daysLeft(iso: string, now: number) {
   const ms = new Date(iso).getTime() - now;
-  return Math.max(0, Math.ceil(ms / 86_400_000));
+  return Math.max(0, Math.ceil(ms / DAY_MS));
+}
+
+export type ExpiryTone = "open" | "last" | "expired";
+
+export type ExpiryLeft = {
+  label: string;
+  tone: ExpiryTone;
+  ratio: number;
+};
+
+export function expiryLeft(expiresAt: string, now: number, createdAt?: string): ExpiryLeft {
+  const end = new Date(expiresAt).getTime();
+  if (!Number.isFinite(end) || end <= now) {
+    return { label: "Expired", tone: "expired", ratio: 0 };
+  }
+  const remaining = end - now;
+  const start = createdAt ? new Date(createdAt).getTime() : Number.NaN;
+  const span = Number.isFinite(start) && end > start ? end - start : remaining;
+  const days = Math.ceil(remaining / DAY_MS);
+  return {
+    label: days === 1 ? "1 day left" : `${days} days left`,
+    tone: days === 1 ? "last" : "open",
+    ratio: Math.min(1, remaining / span),
+  };
 }
 
 export function regionById(id: string) {
