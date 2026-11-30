@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useShellQuery } from "@/components/shell/app-shell";
+import { CountedBytes } from "@/components/transfer/counted-bytes";
 import { DeliveryPanel, type DeliveryOptions } from "@/components/transfer/delivery-panel";
 import { DropZone } from "@/components/transfer/drop-zone";
 import { FileTable, type FileRow, type RowStatus } from "@/components/transfer/file-table";
@@ -436,7 +437,9 @@ export function Composer() {
       <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background px-4 py-3 lg:hidden">
         <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
           <span>{files.length} {files.length === 1 ? "file" : "files"}</span>
-          <span>{formatBytes(total)}</span>
+          <span>
+            <CountedBytes bytes={total} />
+          </span>
         </div>
         <Button type="button" className="h-11 w-full" disabled={blocked || phase === "uploading"} onClick={send}>
           Create link

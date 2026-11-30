@@ -4,7 +4,6 @@ import { UploadIcon } from "lucide-react";
 import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 export function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
@@ -12,19 +11,22 @@ export function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
 
   return (
     <div
-      className={cn(
-        "flex items-center gap-3 rounded-2xl border border-dashed bg-accent-soft px-4 py-4 transition-colors",
-        over ? "border-primary" : "border-dash",
-      )}
+      className="drop-zone flex items-center gap-3 rounded-2xl border border-dashed px-4 py-4"
+      data-over={over ? "true" : "false"}
       onDragEnter={(event) => {
         event.preventDefault();
         setOver(true);
       }}
       onDragOver={(event) => {
         event.preventDefault();
+        if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
         setOver(true);
       }}
-      onDragLeave={() => setOver(false)}
+      onDragLeave={(event) => {
+        const next = event.relatedTarget;
+        if (next instanceof Node && event.currentTarget.contains(next)) return;
+        setOver(false);
+      }}
       onDrop={(event) => {
         event.preventDefault();
         setOver(false);
@@ -32,7 +34,7 @@ export function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
       }}
     >
       <label htmlFor="lade-files" className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-card text-primary">
+        <span className="drop-zone-icon flex size-11 shrink-0 items-center justify-center rounded-xl bg-card text-primary">
           <UploadIcon className="size-5" />
         </span>
         <span className="min-w-0">
