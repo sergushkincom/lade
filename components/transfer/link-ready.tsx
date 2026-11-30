@@ -65,7 +65,7 @@ export function LinkReady({
   const mailto = `mailto:${transfer.recipients.join(",")}?subject=${encodeURIComponent(transfer.title)}&body=${encodeURIComponent(href)}`;
 
   return (
-    <section className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pt-2 pb-4 lg:min-h-[calc(100dvh-4rem)] lg:px-0">
+    <section className="mx-auto flex min-h-full w-full max-w-xl flex-col px-4 pt-2 pb-4 lg:px-0">
       <div className="flex justify-start">
         <Button type="button" variant="ghost" size="icon" aria-label="Close" onClick={onClose}>
           <XIcon />
