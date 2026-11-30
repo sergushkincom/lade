@@ -1,10 +1,15 @@
 "use client";
 
 import { FileIcon, PlusIcon, XIcon } from "lucide-react";
+import { useState, type CSSProperties } from "react";
 
+import { CountedBytes } from "@/components/transfer/counted-bytes";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/lib/transfers/format";
 import { cn } from "@/lib/utils";
+
+const STAGGER_MS = 64;
+const STAGGER_CAP = 10;
 
 export type RowStatus =
   | "scanning"
@@ -55,6 +60,7 @@ export function FileTable({
   onAddFolder: () => void;
 }) {
   const total = rows.reduce((sum, row) => sum + Math.max(0, row.size), 0);
+  const entering = useEnteringRows(rows.map((row) => row.id));
 
   return (
     <div>
@@ -72,38 +78,53 @@ export function FileTable({
             </tr>
           </thead>
           <tbody>
-            {rows.map((row) => (
-              <tr key={row.id} className="border-t border-border">
-                <td className="px-4 py-2.5">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted-foreground">
-                      <FileIcon className="size-4" />
-                    </span>
-                    <span className="min-w-0">
-                      <button type="button" className="block max-w-full truncate text-left font-medium" onClick={() => onRename(row.id)}>
-                        {row.name}
-                      </button>
-                      {row.relativePath ? (
-                        <span className="block truncate text-xs text-muted-foreground">{row.relativePath}</span>
-                      ) : null}
-                      {row.error ? <span className="block text-xs text-destructive">{row.error}</span> : null}
-                    </span>
-                  </div>
-                </td>
-                <td className="px-2 py-2.5 font-mono text-xs text-muted-foreground">{row.extension}</td>
-                <td className="px-2 py-2.5 text-right font-mono text-xs tabular-nums">{formatBytes(row.size)}</td>
-                <td className="px-2 py-2.5">
-                  <StatusLabel status={row.status} />
-                </td>
-                <td className="px-2 py-2.5">
-                  <div className="flex justify-end">
-                    <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${row.name}`} onClick={() => onRemove(row.id)}>
-                      <XIcon />
-                    </Button>
-                  </div>
-                </td>
-              </tr>
-            ))}
+            {rows.map((row) => {
+              const motion = enterMotion(entering.get(row.id));
+              return (
+                <tr key={row.id} className="border-t border-border">
+                  <td className="px-4 py-2.5">
+                    <div className={cn("min-w-0", motion.className)} style={motion.style}>
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted-foreground">
+                          <FileIcon className="size-4" />
+                        </span>
+                        <span className="min-w-0">
+                          <button type="button" className="block max-w-full truncate text-left font-medium" onClick={() => onRename(row.id)}>
+                            {row.name}
+                          </button>
+                          {row.relativePath ? (
+                            <span className="block truncate text-xs text-muted-foreground">{row.relativePath}</span>
+                          ) : null}
+                          {row.error ? <span className="block text-xs text-destructive">{row.error}</span> : null}
+                        </span>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-2 py-2.5 font-mono text-xs text-muted-foreground">
+                    <div className={motion.className} style={motion.style}>
+                      {row.extension}
+                    </div>
+                  </td>
+                  <td className="px-2 py-2.5 text-right font-mono text-xs tabular-nums">
+                    <div className={motion.className} style={motion.style}>
+                      {formatBytes(row.size)}
+                    </div>
+                  </td>
+                  <td className="px-2 py-2.5">
+                    <div className={motion.className} style={motion.style}>
+                      <StatusLabel status={row.status} />
+                    </div>
+                  </td>
+                  <td className="px-2 py-2.5">
+                    <div className={cn("flex justify-end", motion.className)} style={motion.style}>
+                      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${row.name}`} onClick={() => onRemove(row.id)}>
+                        <XIcon />
+                      </Button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
         <div className="flex items-center justify-between gap-3 border-t px-3 py-2">
@@ -112,26 +133,33 @@ export function FileTable({
             Add files
           </Button>
           <p className="text-xs text-muted-foreground tabular-nums">
-            {rows.length} {rows.length === 1 ? "file" : "files"} · {formatBytes(total)}
+            {rows.length} {rows.length === 1 ? "file" : "files"} · <CountedBytes bytes={total} />
           </p>
         </div>
       </div>
       <ul className="flex flex-col gap-2 lg:hidden">
-        {rows.map((row) => (
-          <li key={row.id} className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5">
-            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted-foreground">
-              <FileIcon className="size-4" />
-            </span>
-            <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onRename(row.id)}>
-              <span className="block truncate text-sm font-medium">{row.name}</span>
-              <span className="block text-xs text-muted-foreground tabular-nums">{formatBytes(row.size)}</span>
-              {row.error ? <span className="block text-xs text-destructive">{row.error}</span> : null}
-            </button>
-            <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${row.name}`} onClick={() => onRemove(row.id)}>
-              <XIcon />
-            </Button>
-          </li>
-        ))}
+        {rows.map((row) => {
+          const motion = enterMotion(entering.get(row.id));
+          return (
+            <li
+              key={row.id}
+              className={cn("flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5", motion.className)}
+              style={motion.style}
+            >
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted-foreground">
+                <FileIcon className="size-4" />
+              </span>
+              <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onRename(row.id)}>
+                <span className="block truncate text-sm font-medium">{row.name}</span>
+                <span className="block text-xs text-muted-foreground tabular-nums">{formatBytes(row.size)}</span>
+                {row.error ? <span className="block text-xs text-destructive">{row.error}</span> : null}
+              </button>
+              <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${row.name}`} onClick={() => onRemove(row.id)}>
+                <XIcon />
+              </Button>
+            </li>
+          );
+        })}
       </ul>
       <div className="pt-1 lg:hidden">
         <Button type="button" variant="ghost" className="px-0 text-primary" onClick={onAdd}>
@@ -144,6 +172,40 @@ export function FileTable({
       </div>
     </div>
   );
+}
+
+function useEnteringRows(ids: string[]) {
+  const signature = ids.join("\0");
+  const [entrance, setEntrance] = useState<{ signature: string; indexes: Map<string, number> }>(() => ({
+    signature: "",
+    indexes: new Map(),
+  }));
+
+  let indexes = entrance.indexes;
+  if (entrance.signature !== signature) {
+    const previous = new Set(entrance.signature.length === 0 ? [] : entrance.signature.split("\0"));
+    const next = new Map<string, number>();
+    let index = 0;
+    for (const id of ids) {
+      if (!previous.has(id)) {
+        next.set(id, index);
+        index += 1;
+      }
+    }
+    indexes = next;
+    setEntrance({ signature, indexes: next });
+  }
+
+  return indexes;
+}
+
+function enterMotion(index: number | undefined): { className?: string; style?: CSSProperties } {
+  if (index === undefined) return {};
+  const delay = Math.min(index, STAGGER_CAP) * STAGGER_MS;
+  return {
+    className: "file-row-enter",
+    style: { "--enter-delay": `${delay}ms` } as CSSProperties,
+  };
 }
 
 function StatusLabel({ status }: { status: RowStatus }) {

@@ -168,6 +168,55 @@
   }
 }
 
+.drop-zone {
+  border-color: var(--dash);
+  background-color: var(--accent-soft);
+  box-shadow: 0 0 0 0 transparent;
+}
+
+.drop-zone[data-over="true"] {
+  border-color: var(--primary);
+  background-color: color-mix(in srgb, var(--primary) 18%, var(--accent-soft));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 16%, transparent);
+}
+
+.drop-zone-icon {
+  transform: translateY(0);
+}
+
+@keyframes file-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drop-zone {
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease,
+      box-shadow 200ms ease;
+  }
+
+  .drop-zone-icon {
+    transition: transform 200ms ease;
+  }
+
+  .drop-zone[data-over="true"] .drop-zone-icon {
+    transform: translateY(-4px);
+  }
+
+  .file-row-enter {
+    animation: file-row-in 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: var(--enter-delay, 0ms);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .expiry-meter-fill {
     animation: none;
