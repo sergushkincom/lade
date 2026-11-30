@@ -434,7 +434,7 @@ export function Composer() {
           <RecentList transfers={recent} query={query} now={now} />
         </div>
       </div>
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t bg-background px-4 py-3 lg:hidden">
+      <div className="fixed inset-x-0 bottom-8 z-20 border-t bg-background px-4 py-3 lg:hidden">
         <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
           <span>{files.length} {files.length === 1 ? "file" : "files"}</span>
           <span>

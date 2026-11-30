@@ -51,7 +51,7 @@ export function ProgressView({
   const remaining = speed > 1 ? (total - loaded) / speed : Number.POSITIVE_INFINITY;
 
   return (
-    <section className="mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pt-3 pb-4 lg:min-h-[calc(100dvh-4rem)] lg:px-0">
+    <section className="mx-auto flex min-h-full w-full max-w-xl flex-col px-4 pt-3 pb-4 lg:px-0">
       <header className="flex items-center justify-between">
         <Button type="button" variant="ghost" size="icon" aria-label="Hide progress" onClick={onHide}>
           <ChevronDownIcon />

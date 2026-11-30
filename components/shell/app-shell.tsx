@@ -15,6 +15,7 @@ import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/brand/logo";
+import { SiteFooter } from "@/components/site-footer";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -87,8 +88,9 @@ export function AppShell({
 
   return (
     <SearchContext.Provider value={query}>
-      <div className="flex min-h-dvh bg-background text-foreground lg:h-dvh lg:overflow-hidden">
-        <aside className="hidden w-[248px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
+      <div className="flex h-dvh flex-col overflow-hidden bg-background text-foreground">
+        <div className="flex min-h-0 min-w-0 flex-1">
+        <aside className="hidden min-h-0 w-[248px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
           <div className="flex h-16 items-center px-5">
             <Link href="/" aria-label="Lade home">
               <Logo />
@@ -164,7 +166,7 @@ export function AppShell({
             </div>
           </div>
         </aside>
-        <div className="flex min-w-0 flex-1 flex-col lg:overflow-hidden">
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <header
             className={cn(
               "h-14 items-center gap-3 px-4 lg:flex lg:px-8",
@@ -202,8 +204,10 @@ export function AppShell({
               <ThemeToggle />
             </div>
           </header>
-          <div className="min-h-0 flex-1 lg:overflow-y-auto">{children}</div>
+          <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
         </div>
+        </div>
+        <SiteFooter />
       </div>
     </SearchContext.Provider>
   );
