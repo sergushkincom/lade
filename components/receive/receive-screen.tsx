@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { Logo } from "@/components/brand/logo";
+import { FilePreview } from "@/components/receive/file-preview";
 import { ExpiryMeter } from "@/components/transfer/expiry-meter";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/lib/transfers/format";
+import { previewKind } from "@/lib/transfers/preview";
 import type { PublicFile, PublicTransfer, TransferView } from "@/lib/transfers/types";
 
 export function ReceiveScreen({ token }: { token: string }) {
@@ -38,14 +40,14 @@ export function ReceiveScreen({ token }: { token: string }) {
   }, [token]);
 
   return (
-    <div className="min-h-dvh bg-background">
-      <header className="mx-auto flex w-full max-w-[480px] items-center justify-between px-4 py-4">
+    <div className="min-h-dvh overflow-x-clip bg-background">
+      <header className="mx-auto flex w-full max-w-[440px] items-center justify-between px-4 py-4 md:max-w-[720px]">
         <Link href="/" aria-label="Lade home">
           <Logo />
         </Link>
         <span className="text-sm text-muted-foreground">Secure download</span>
       </header>
-      <main className="mx-auto flex min-h-[calc(100dvh-4.5rem)] w-full max-w-[440px] flex-col px-4 pb-6">
+      <main className="mx-auto flex min-h-[calc(100dvh-4.5rem)] w-full max-w-[440px] flex-col px-4 pb-6 md:max-w-[720px]">
         {view === null ? <p className="text-sm text-muted-foreground">Loading transfer</p> : null}
         {view && view.state !== "ready" ? <Status state={view} now={now} /> : null}
         {view?.state === "ready" ? (
@@ -100,6 +102,7 @@ function Ready({
 }) {
   const total = transfer.files.reduce((sum, file) => sum + file.size, 0);
   const letter = transfer.senderName.slice(0, 1).toUpperCase();
+  const [openId, setOpenId] = useState<string | null>(null);
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -131,18 +134,49 @@ function Ready({
         </span>
       ) : null}
       <ul className="flex flex-col gap-2">
-        {transfer.files.map((file) => (
-          <li key={file.id} className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5">
-            <FileThumb token={transfer.token} file={file} password={password} />
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium">{file.name}</span>
-              <span className="block text-xs text-muted-foreground tabular-nums">{formatBytes(file.size)}</span>
-            </span>
-            <Button type="button" variant="ghost" size="icon" aria-label={`Download ${file.name}`} disabled={busy} onClick={() => onDownloadFile(file)}>
-              <DownloadIcon />
-            </Button>
-          </li>
-        ))}
+        {transfer.files.map((file) => {
+          const kind = previewKind(file.mime, file.size);
+          const canPreview = kind === "pdf" || kind === "video";
+          const open = openId === file.id;
+          return (
+            <li key={file.id} className="min-w-0 rounded-xl border bg-card">
+              <div className="flex min-w-0 items-center gap-3 px-3 py-2.5">
+                <FileThumb token={transfer.token} file={file} password={password} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium">{file.name}</span>
+                  <span className="block text-xs text-muted-foreground tabular-nums">{formatBytes(file.size)}</span>
+                </span>
+                {canPreview ? (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="shrink-0"
+                    aria-expanded={open}
+                    aria-controls={`preview-${file.id}`}
+                    onClick={() => setOpenId(open ? null : file.id)}
+                  >
+                    {open ? "Hide" : "Preview"}
+                  </Button>
+                ) : null}
+                <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Download ${file.name}`} disabled={busy} onClick={() => onDownloadFile(file)}>
+                  <DownloadIcon />
+                </Button>
+              </div>
+              {open ? (
+                <div id={`preview-${file.id}`} className="min-w-0 border-t">
+                  <FilePreview
+                    key={`${file.id}:${password}`}
+                    token={transfer.token}
+                    file={file}
+                    password={password}
+                    passwordRequired={transfer.passwordRequired}
+                  />
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
       {transfer.passwordRequired ? (
         <div className="flex flex-col gap-2">
@@ -182,7 +216,7 @@ function Ready({
 
 function FileThumb({ token, file, password }: { token: string; file: PublicFile; password: string }) {
   const [src, setSrc] = useState<string | null>(null);
-  const image = /^image\/(png|jpeg|gif|webp)$/.test(file.mime) && file.size < 8 * 1024 * 1024;
+  const image = previewKind(file.mime, file.size) === "image";
 
   useEffect(() => {
     if (!image) return;

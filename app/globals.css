@@ -223,3 +223,21 @@
     transition: none;
   }
 }
+
+.preview-poster {
+  display: none;
+}
+
+.preview-shell[data-needs-play="true"] .preview-poster {
+  display: flex;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-shell[data-started="false"] .preview-video {
+    visibility: hidden;
+  }
+
+  .preview-shell[data-started="false"] .preview-poster {
+    display: flex;
+  }
+}
