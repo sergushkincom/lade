@@ -15,7 +15,7 @@ Lade is an open-source file transfer app. Read `docs/PROJECT.md` before adding s
 ## Product
 
 - The public link points at a transfer record, never at a raw file URL.
-- Downloads go through our route, which checks expiry, password, and the download limit.
+- Downloads and previews go through our route, which checks expiry, password, and the download limit. A preview does not count as a download.
 - Keep uploads behind `lib/storage` and records behind `lib/transfers/store.ts`. Blob and Postgres are optional. The app has to run with neither.
 - Password and download limit are enforced. Do not claim encryption or email alerts that the code does not send.
 - UI: Geist and Geist Mono, Lucide, the tokens in `app/globals.css`, radii 6 / 10 / 16, 4px spacing. Light and dark. No Motion library. Plain CSS transitions are fine.

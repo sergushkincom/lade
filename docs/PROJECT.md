@@ -17,6 +17,7 @@ Teams that move heavy work between themselves and a client. Design, production, 
 - Upload with progress, pause, and retry. Local uploads resume from the last finished chunk. Blob uploads retry the file.
 - Link screen with copy, share, and a QR code.
 - Recipient page: file list, image preview, one file or a zip, password, and a bar for the time left on the link.
+- PDF and short video open on the recipient page. A PDF shows the first pages. A short video plays muted, and stays on a poster until play when motion is reduced. Other types stay download-only. Password, expiry, and the download limit are checked before a preview. A preview does not count as a download.
 - Empty and error states: nothing to send, file too large, empty file, duplicate name, link missing, expired, upload failed, cancelled, download limit.
 - Light and dark theme.
 - Storage adapter: Vercel Blob when `BLOB_READ_WRITE_TOKEN` is set, otherwise disk or memory.
@@ -28,7 +29,6 @@ Teams that move heavy work between themselves and a client. Design, production, 
 - Email when a file is downloaded.
 - Real browser encryption, if it stays in the product.
 - Resume after the tab is closed (needs a protocol such as tus, or Blob multipart that can be continued).
-- PDF and short video preview.
 - Revoke and extend from a browser that does not hold the manage link.
 - Accounts, teams, and a simple brand on the download page.
 
