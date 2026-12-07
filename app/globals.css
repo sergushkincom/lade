@@ -241,3 +241,177 @@
     display: flex;
   }
 }
+
+/* Above the fixed send bar on small screens, and below the header on large screens. */
+.gooey-host {
+  position: fixed;
+  z-index: 10;
+  right: 1rem;
+  bottom: 6.75rem;
+  left: auto;
+  display: flex;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+@media (min-width: 1024px) {
+  .gooey-host {
+    top: 4.5rem;
+    right: 1.5rem;
+    bottom: auto;
+  }
+}
+
+.gooey-notice {
+  position: relative;
+  max-width: calc(100vw - 2rem);
+  color: var(--foreground);
+  pointer-events: auto;
+}
+
+.gooey-notice-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.gooey-notice-shapes {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.gooey-notice-main {
+  position: absolute;
+  inset: 0;
+  background: var(--card);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 10px 28px rgb(13 14 17 / 0.1);
+}
+
+.dark .gooey-notice-main {
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 12px 28px rgb(0 0 0 / 0.45);
+}
+
+.gooey-notice-drop {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--card);
+  opacity: 0;
+}
+
+.gooey-notice-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 8px 8px 8px 12px;
+}
+
+.gooey-notice-row {
+  display: flex;
+  min-height: 28px;
+  align-items: center;
+  gap: 8px;
+  padding-right: 32px;
+}
+
+.gooey-notice-detail {
+  overflow: hidden;
+  padding-left: 24px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.gooey-notice-dismiss {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 2;
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  outline: none;
+}
+
+.gooey-notice-dismiss:hover {
+  background: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+}
+
+.gooey-notice-dismiss:focus-visible {
+  color: var(--foreground);
+  box-shadow:
+    0 0 0 2px var(--background),
+    0 0 0 4px var(--ring);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gooey-notice,
+  .gooey-notice-detail,
+  .gooey-notice-shapes,
+  .gooey-notice-drop {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  .gooey-notice-shapes {
+    filter: none !important;
+  }
+
+  .gooey-notice-drop {
+    display: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .gooey-notice-shapes {
+    filter: none !important;
+  }
+
+  .gooey-notice-main {
+    background: Canvas;
+    border: 1px solid CanvasText;
+    box-shadow: none;
+  }
+
+  .gooey-notice-drop {
+    display: none;
+  }
+
+  .gooey-notice-body,
+  .gooey-notice-dismiss {
+    color: CanvasText;
+  }
+
+  .gooey-notice-dismiss {
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+}

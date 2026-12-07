@@ -9,7 +9,7 @@
     "postinstall": "node scripts/copy-pdf-assets.mjs",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/transfers/preview.test.ts"
+    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test lib/transfers/*.test.ts"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",

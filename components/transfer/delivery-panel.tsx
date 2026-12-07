@@ -114,7 +114,7 @@ export function DeliveryPanel({
                   ? "Recipients need the password and the link."
                   : "Anyone with the link can download until it expires."}
               </p>
-              <Button type="submit" disabled={disabled || sending} className="mt-3 hidden h-11 w-full text-[15px] lg:mt-auto lg:inline-flex">
+              <Button type="submit" disabled={disabled || sending} className="relative z-30 mt-3 hidden h-11 w-full text-[15px] lg:mt-auto lg:inline-flex">
                 {sending ? "Sending" : "Send transfer"}
                 <SendIcon data-icon="inline-end" />
               </Button>
