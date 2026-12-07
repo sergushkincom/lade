@@ -12,6 +12,7 @@ import { FileTable, type FileRow, type RowStatus } from "@/components/transfer/f
 import { LinkReady } from "@/components/transfer/link-ready";
 import { ProgressView, type ProgressFile } from "@/components/transfer/progress-view";
 import { Button } from "@/components/ui/button";
+import { showGooeyNotice } from "@/components/ui/gooey-notice";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { isAbort, uploadTransferFile } from "@/lib/client/upload";
@@ -274,6 +275,9 @@ export function Composer() {
       setPhase("ready");
       setShowProgress(false);
       loadRecent(setRecent);
+      if (typeof view.transfer?.expiresAt === "string") {
+        showGooeyNotice({ title: "Upload done", expiresAt: view.transfer.expiresAt });
+      }
     }
   }
 
@@ -434,14 +438,14 @@ export function Composer() {
           <RecentList transfers={recent} query={query} now={now} />
         </div>
       </div>
-      <div className="fixed inset-x-0 bottom-8 z-20 border-t bg-background px-4 py-3 lg:hidden">
+      <div className="fixed inset-x-0 bottom-8 z-30 border-t bg-background px-4 py-3 lg:hidden">
         <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
           <span>{files.length} {files.length === 1 ? "file" : "files"}</span>
           <span>
             <CountedBytes bytes={total} />
           </span>
         </div>
-        <Button type="button" className="h-11 w-full" disabled={blocked || phase === "uploading"} onClick={send}>
+        <Button type="button" className="relative z-30 h-11 w-full" disabled={blocked || phase === "uploading"} onClick={send}>
           Create link
         </Button>
       </div>

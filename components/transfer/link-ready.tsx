@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { showGooeyNotice } from "@/components/ui/gooey-notice";
 import { formatBytes, formatDayTime } from "@/lib/transfers/format";
 import type { PublicTransfer } from "@/lib/transfers/types";
 
@@ -21,6 +22,11 @@ export function LinkReady({
   const [copied, setCopied] = useState(false);
   const total = transfer.files.reduce((sum, file) => sum + file.size, 0);
   const href = `${typeof window === "undefined" ? "" : window.location.origin}/t/${transfer.token}`;
+
+  useEffect(() => {
+    if (new Date(transfer.expiresAt).getTime() > Date.now()) return;
+    showGooeyNotice({ title: "Link expired", expiresAt: transfer.expiresAt });
+  }, [transfer.expiresAt, transfer.token]);
 
   useEffect(() => {
     if (!href) return;
@@ -45,6 +51,7 @@ export function LinkReady({
       await navigator.clipboard.writeText(href);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1600);
+      showGooeyNotice({ title: "Link copied", expiresAt: transfer.expiresAt });
     } catch {
       toast.error("Could not copy the link.");
     }
@@ -90,7 +97,7 @@ export function LinkReady({
       </div>
       <div className="mt-3 flex items-center gap-2">
         <p className="min-w-0 flex-1 truncate rounded-lg border bg-card px-3 py-2 font-mono text-xs">{href.replace(/^https?:\/\//, "")}</p>
-        <Button type="button" onClick={copy}>
+        <Button type="button" className="relative z-30" onClick={copy}>
           <CopyIcon data-icon="inline-start" />
           {copied ? "Copied" : "Copy"}
         </Button>
@@ -136,7 +143,7 @@ export function LinkReady({
             Email
           </a>
         </Button>
-        <Button type="button" className="h-11 flex-1" onClick={share}>
+        <Button type="button" className="relative z-30 h-11 flex-1" onClick={share}>
           <ShareIcon data-icon="inline-start" />
           Share
         </Button>

@@ -2,12 +2,13 @@
 
 import { DownloadIcon, FileIcon, LockIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/brand/logo";
 import { FilePreview } from "@/components/receive/file-preview";
 import { ExpiryMeter } from "@/components/transfer/expiry-meter";
 import { Button } from "@/components/ui/button";
+import { showGooeyNotice } from "@/components/ui/gooey-notice";
 import { formatBytes } from "@/lib/transfers/format";
 import { previewKind } from "@/lib/transfers/preview";
 import type { PublicFile, PublicTransfer, TransferView } from "@/lib/transfers/types";
@@ -18,6 +19,7 @@ export function ReceiveScreen({ token }: { token: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [now, setNow] = useState<number | null>(null);
+  const expiredTold = useRef("");
 
   function reload() {
     return fetch(`/api/transfers/${token}`)
@@ -25,6 +27,16 @@ export function ReceiveScreen({ token }: { token: string }) {
       .then((data: TransferView) => setView(data))
       .catch(() => setView({ state: "not-found" }));
   }
+
+  useEffect(() => {
+    if (!view) return;
+    const expiresAt = view.state === "expired" ? view.expiresAt : view.state === "ready" ? view.transfer.expiresAt : null;
+    if (!expiresAt) return;
+    const past = view.state === "expired" || (now !== null && new Date(expiresAt).getTime() <= now);
+    if (!past || expiredTold.current === expiresAt) return;
+    expiredTold.current = expiresAt;
+    showGooeyNotice({ title: "Link expired", expiresAt });
+  }, [view, now]);
 
   useEffect(() => {
     const handle = window.setTimeout(() => {
@@ -198,7 +210,7 @@ function Ready({
       ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <div className="mt-auto pt-8">
-      <Button type="button" className="h-12 w-full" disabled={busy} onClick={onDownloadAll}>
+      <Button type="button" className="relative z-30 h-12 w-full" disabled={busy} onClick={onDownloadAll}>
         <DownloadIcon data-icon="inline-start" />
         Download all .zip
       </Button>

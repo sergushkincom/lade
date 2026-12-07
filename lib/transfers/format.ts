@@ -1,4 +1,4 @@
-import { EXPIRY_OPTIONS, REGIONS, type ExpiryId, type RegionId } from "@/lib/transfers/types";
+import { EXPIRY_OPTIONS, REGIONS, type ExpiryId, type RegionId } from "./types.ts";
 
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
@@ -49,6 +49,13 @@ export function formatDayTime(iso: string) {
     hourCycle: "h23",
   }).format(new Date(iso));
   return `${day}, ${time}`;
+}
+
+export function noticeExpiryLine(expiresAt: string, now: number) {
+  const time = new Date(expiresAt).getTime();
+  if (!Number.isFinite(time)) return "Expiry time unavailable";
+  const when = formatDayTime(expiresAt);
+  return time <= now ? `Expired ${when}` : `Expires ${when}`;
 }
 
 export function formatClock(date: Date) {

@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 
 import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { GooeyToaster } from "@/components/ui/gooey-notice";
 import { Toaster } from "@/components/ui/sonner";
 
 import "./globals.css";
@@ -35,6 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <TooltipProvider>
             {children}
             <Toaster />
+            <GooeyToaster />
           </TooltipProvider>
         </ThemeProvider>
       </body>
