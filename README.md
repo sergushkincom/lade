@@ -31,7 +31,7 @@ Files stay in the browser. Add files, send, open the link, download. Nothing is 
 
 Cloudflare Pages, static demo, no backend. Build with `npm run build`. Publish the `out` directory.
 
-The site is https://lade.pages.dev for now. The old Vercel project and its stores can be deleted after launch.
+The site is https://lade-3ev.pages.dev. The old Vercel project and its stores can be deleted after launch.
 
 ## License
 
