@@ -23,8 +23,8 @@ const link =
 /** Who made this and where the code is. One thin row under the app, never over it. */
 export function SiteFooter() {
   return (
-    <footer className="flex h-8 shrink-0 items-center justify-between gap-3 border-t border-border bg-muted px-4 text-xs leading-4 text-muted-foreground sm:px-8">
-      <p className="truncate max-sm:hidden">MIT licensed · Design prototype</p>
+    <footer className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-border bg-muted px-4 py-2 text-xs leading-4 text-muted-foreground sm:px-8">
+      <p className="w-full truncate sm:w-auto">Demo. Files never leave this browser.</p>
       <nav aria-label="About this project" className="flex items-center gap-4 max-sm:w-full max-sm:justify-between">
         {LINKS.map(({ label, href, Icon }) => (
           <a key={label} href={href} target="_blank" rel="noreferrer" className={link}>

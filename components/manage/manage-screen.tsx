@@ -7,29 +7,26 @@ import { toast } from "sonner";
 
 import { LinkReady } from "@/components/transfer/link-ready";
 import { Button } from "@/components/ui/button";
+import { demoByManage, updateDemoFile } from "@/lib/client/demo";
 import { uploadTransferFile } from "@/lib/client/upload";
 import { formatBytes } from "@/lib/transfers/format";
-import type { PublicTransfer, UploadMode } from "@/lib/transfers/types";
+import { MAX_FILE_BYTES } from "@/lib/transfers/limits";
+import type { PublicTransfer } from "@/lib/transfers/types";
 
 export function ManageScreen({ manageToken }: { manageToken: string }) {
   const router = useRouter();
   const [transfer, setTransfer] = useState<PublicTransfer | null>(null);
-  const [mode, setMode] = useState<UploadMode>("local");
   const [missing, setMissing] = useState(false);
   const [replacing, setReplacing] = useState(false);
 
   function load() {
-    return fetch(`/api/manage/${manageToken}`)
-      .then(async (response) => {
-        if (!response.ok) {
-          setMissing(true);
-          return;
-        }
-        const data = (await response.json()) as { transfer: PublicTransfer; upload: { mode: UploadMode } };
-        setTransfer(data.transfer);
-        setMode(data.upload.mode);
-      })
-      .catch(() => setMissing(true));
+    const next = demoByManage(manageToken);
+    if (!next) {
+      setMissing(true);
+      return;
+    }
+    setMissing(false);
+    setTransfer(next);
   }
 
   useEffect(() => {
@@ -66,42 +63,32 @@ export function ManageScreen({ manageToken }: { manageToken: string }) {
             toast.error("That file is empty.");
             return;
           }
+          if (file.size > MAX_FILE_BYTES) {
+            toast.error(`${file.name} is larger than ${formatBytes(MAX_FILE_BYTES)}.`);
+            return;
+          }
           setReplacing(true);
           try {
-            await fetch(`/api/transfers/${transfer.token}`, {
-              method: "PATCH",
-              headers: { "content-type": "application/json", "x-lade-manage": manageToken },
-              body: JSON.stringify({
-                action: "file",
-                fileId,
-                name: file.name,
-                size: file.size,
-                mime: file.type || "application/octet-stream",
-                status: "queued",
-                bytesUploaded: 0,
-                error: null,
-              }),
+            updateDemoFile(transfer.token, manageToken, fileId, {
+              name: file.name,
+              size: file.size,
+              mime: file.type || "application/octet-stream",
+              status: "queued",
+              bytesUploaded: 0,
+              error: null,
             });
             const key = await uploadTransferFile({
               file,
               token: transfer.token,
-              manageToken,
               fileId,
-              mode,
               signal: new AbortController().signal,
               onProgress: () => undefined,
             });
-            await fetch(`/api/transfers/${transfer.token}`, {
-              method: "PATCH",
-              headers: { "content-type": "application/json", "x-lade-manage": manageToken },
-              body: JSON.stringify({
-                action: "file",
-                fileId,
-                status: "ready",
-                storageKey: key,
-                bytesUploaded: file.size,
-                error: null,
-              }),
+            updateDemoFile(transfer.token, manageToken, fileId, {
+              status: "ready",
+              storageKey: key,
+              bytesUploaded: file.size,
+              error: null,
             });
             toast.success(`${file.name} replaced · ${formatBytes(file.size)}`);
             await load();

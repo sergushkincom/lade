@@ -22,6 +22,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Kbd } from "@/components/ui/kbd";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { demoMeta } from "@/lib/client/demo";
 import { readWorkspace, writeWorkspace } from "@/lib/client/session";
 import { formatBytes } from "@/lib/transfers/format";
 import { cn } from "@/lib/utils";
@@ -62,11 +63,9 @@ export function AppShell({
     const handle = window.setTimeout(() => {
       setWorkspace(name);
       setDraftName(name);
+      const next = demoMeta();
+      setMeta({ transferCount: next.transferCount, bytesUsed: next.bytesUsed, storage: next.storage });
     }, 0);
-    fetch("/api/meta")
-      .then((response) => response.json())
-      .then((data) => setMeta(data))
-      .catch(() => undefined);
     return () => window.clearTimeout(handle);
   }, [pathname]);
 

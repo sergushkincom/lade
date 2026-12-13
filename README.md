@@ -25,27 +25,22 @@ npm run dev
 
 Open http://localhost:3000.
 
-With no keys configured, files stay in a `.data` folder on this machine. That is enough to try the whole path: add files, send, open the link, download.
+This build is a static demo. Files stay in the browser. Add files, send, open the link, download.
+
+```bash
+npm run build
+npm start
+```
+
+`npm start` serves the `out` folder.
 
 ## Deploy
 
-Import this repo in Vercel and deploy it. It runs with no extra services.
+Cloudflare Pages, static export, no backend. Build command `npm run build`, output directory `out`, Node 22.
 
-- Blob is optional. Set `BLOB_READ_WRITE_TOKEN` and browser uploads go to Vercel Blob. The link still points at the transfer.
-- Postgres is optional. Set `DATABASE_URL` and transfer records go there. Without it, records stay on disk, or in memory when the disk cannot be written.
+The old Vercel project, and its Blob and Postgres stores, can be deleted after launch.
 
 [DENYS: how you want people to deploy it, if you care.]
-
-## Storage
-
-| Variable | What it does |
-|---|---|
-| `BLOB_READ_WRITE_TOKEN` | Browser uploads go to Vercel Blob. The link still points at the transfer, not at a file. |
-| `DATABASE_URL` | Transfer records go to Postgres. Without it, they live in `.data`, or in memory if the disk cannot be written. |
-
-Copy `.env.example` to `.env.local` when you use either.
-
-On a host with no Blob token, files have to pass through the server and stay small (about 4 MB). Locally the cap is 512 MB per file.
 
 ## License
 

@@ -4,6 +4,7 @@ import { XIcon } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { DemoNote } from "@/components/demo-note";
 import { useShellQuery } from "@/components/shell/app-shell";
 import { CountedBytes } from "@/components/transfer/counted-bytes";
 import { DeliveryPanel, type DeliveryOptions } from "@/components/transfer/delivery-panel";
@@ -15,10 +16,12 @@ import { Button } from "@/components/ui/button";
 import { showGooeyNotice } from "@/components/ui/gooey-notice";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { isAbort, uploadTransferFile } from "@/lib/client/upload";
+import { createDemoTransfer, demoView, listDemoTransfers, setDemoStatus, transferPath, updateDemoFile } from "@/lib/client/demo";
 import { readDraft, readWorkspace, rememberSent, writeDraft } from "@/lib/client/session";
+import { isAbort, uploadTransferFile } from "@/lib/client/upload";
 import { daysLeft, formatBytes, formatClock, formatDay } from "@/lib/transfers/format";
-import type { ExpiryId, NotifyMode, PublicTransfer, RegionId, UploadMode } from "@/lib/transfers/types";
+import { MAX_FILE_BYTES } from "@/lib/transfers/limits";
+import type { ExpiryId, NotifyMode, PublicTransfer, RegionId } from "@/lib/transfers/types";
 import { cn } from "@/lib/utils";
 
 type LocalFile = {
@@ -51,7 +54,6 @@ export function Composer() {
   const [options, setOptions] = useState<DeliveryOptions>(initialOptions);
   const [files, setFiles] = useState<LocalFile[]>([]);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
-  const [maxBytes, setMaxBytes] = useState(512 * 1024 * 1024);
   const [phase, setPhase] = useState<"compose" | "uploading" | "ready">("compose");
   const [showProgress, setShowProgress] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -59,7 +61,6 @@ export function Composer() {
   const [sending, setSending] = useState(false);
   const [transfer, setTransfer] = useState<PublicTransfer | null>(null);
   const [manageToken, setManageToken] = useState<string | null>(null);
-  const [mode, setMode] = useState<UploadMode>("local");
   const [loaded, setLoaded] = useState(0);
   const [speed, setSpeed] = useState(0);
   const [average, setAverage] = useState(0);
@@ -74,9 +75,7 @@ export function Composer() {
   const pausedRef = useRef(false);
   const cancelRef = useRef(false);
   const abortRef = useRef<AbortController | null>(null);
-  const maxRef = useRef(maxBytes);
   filesRef.current = files;
-  maxRef.current = maxBytes;
 
   useEffect(() => {
     const draft = readDraft();
@@ -93,12 +92,6 @@ export function Composer() {
         }));
       }
     }, 0);
-    fetch("/api/meta")
-      .then((response) => response.json())
-      .then((data: { maxFileBytes?: number }) => {
-        if (data.maxFileBytes) setMaxBytes(data.maxFileBytes);
-      })
-      .catch(() => undefined);
     loadRecent(setRecent);
     return () => window.clearTimeout(handle);
   }, []);
@@ -137,7 +130,7 @@ export function Composer() {
     if (incoming.length > room) toast.error("Lade keeps the first 100 files.");
     setFiles((current) => [...current, ...next]);
     window.setTimeout(() => {
-      setFiles((current) => revalidate(current.map((file) => (file.status === "scanning" ? { ...file, status: "ready" } : file)), maxRef.current));
+      setFiles((current) => revalidate(current.map((file) => (file.status === "scanning" ? { ...file, status: "ready" } : file)), MAX_FILE_BYTES));
     }, 350);
   }
 
@@ -156,53 +149,39 @@ export function Composer() {
     if (blocked || sending) return;
     setSending(true);
     try {
-      const response = await fetch("/api/transfers", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          ...options,
-          senderName: readWorkspace(),
-          senderEmail: options.from,
-          downloadLimit: options.downloadLimit ? Number(options.downloadLimit) : null,
-          files: files.map((file) => ({
-            name: file.name,
-            size: file.file.size,
-            mime: file.file.type,
-            relativePath: file.relativePath,
-          })),
-        }),
+      const created = await createDemoTransfer({
+        ...options,
+        senderName: readWorkspace(),
+        files: files.map((file) => ({ name: file.name, relativePath: file.relativePath, file: file.file })),
       });
-      const data = await response.json();
-      if (!response.ok) {
-        toast.error(data.message ?? "Could not start the transfer.");
+      if (!created.ok) {
+        toast.error(created.message);
         return;
       }
-      const created = data.transfer as PublicTransfer;
       const mapped = files.map((file, index) => ({
         ...file,
-        id: created.files[index]?.id ?? file.id,
+        id: created.transfer.files[index]?.id ?? file.id,
         status: "queued" as const,
         bytesUploaded: 0,
         error: null,
       }));
       setFiles(mapped);
-      setTransfer(created);
-      setManageToken(data.manageToken);
-      setMode(data.upload.mode);
+      setTransfer(created.transfer);
+      setManageToken(created.manageToken);
       setPhase("uploading");
       setShowProgress(true);
       setFailed(false);
       setPaused(false);
       pausedRef.current = false;
       cancelRef.current = false;
-      rememberSent({ token: created.token, manageToken: data.manageToken, title: created.title });
-      void runUpload(mapped, created.token, data.manageToken, data.upload.mode);
+      rememberSent({ token: created.transfer.token, manageToken: created.manageToken, title: created.transfer.title });
+      void runUpload(mapped, created.transfer.token, created.manageToken);
     } finally {
       setSending(false);
     }
   }
 
-  async function runUpload(list: LocalFile[], token: string, secret: string, uploadMode: UploadMode) {
+  async function runUpload(list: LocalFile[], token: string, secret: string) {
     const started = performance.now();
     let lastBytes = 0;
     let lastTime = started;
@@ -235,18 +214,16 @@ export function Composer() {
         abortRef.current = controller;
         setFiles((current) => current.map((file) => (file.id === item.id ? { ...file, status: "uploading", error: null } : file)));
         try {
+          const latest = filesRef.current.find((file) => file.id === item.id);
           const key = await uploadTransferFile({
             file: item.file,
             token,
-            manageToken: secret,
             fileId: item.id,
-            mode: uploadMode,
             signal: controller.signal,
+            startAt: latest?.bytesUploaded ?? 0,
             onProgress: (bytes) => publish(item.id, bytes),
           });
-          await patchFile(token, secret, {
-            action: "file",
-            fileId: item.id,
+          updateDemoFile(token, secret, item.id, {
             status: "ready",
             storageKey: key,
             bytesUploaded: item.file.size,
@@ -263,13 +240,13 @@ export function Composer() {
           if (cancelRef.current || isAbort(error)) return;
           const message = error instanceof Error ? error.message : "Upload failed.";
           setFiles((current) => current.map((file) => (file.id === item.id ? { ...file, status: "error", error: message } : file)));
-          await patchFile(token, secret, { action: "file", fileId: item.id, status: "error", error: message });
+          updateDemoFile(token, secret, item.id, { status: "error", error: message });
           setFailed(true);
           return;
         }
       }
     }
-    const view = await fetch(`/api/transfers/${token}`).then((response) => response.json());
+    const view = demoView(token);
     if (view.state === "ready") {
       setTransfer(view.transfer);
       setPhase("ready");
@@ -298,14 +275,14 @@ export function Composer() {
     pausedRef.current = false;
     abortRef.current?.abort();
     if (transfer && manageToken) {
-      await patchFile(transfer.token, manageToken, { action: "status", status: "cancelled" });
+      setDemoStatus(transfer.token, manageToken, "cancelled");
     }
     setPhase("compose");
     setShowProgress(false);
     setFailed(false);
     setPaused(false);
     setLoaded(0);
-    setFiles((current) => revalidate(current.map((file) => ({ ...file, status: "ready", bytesUploaded: 0, error: null })), maxRef.current));
+    setFiles((current) => revalidate(current.map((file) => ({ ...file, status: "ready", bytesUploaded: 0, error: null })), MAX_FILE_BYTES));
   }
 
   function retry() {
@@ -313,7 +290,7 @@ export function Composer() {
     setFailed(false);
     pausedRef.current = false;
     setPaused(false);
-    void runUpload(filesRef.current, transfer.token, manageToken, mode);
+    void runUpload(filesRef.current, transfer.token, manageToken);
   }
 
   async function replaceReady(fileId: string, file: File) {
@@ -322,13 +299,11 @@ export function Composer() {
       toast.error("That file is empty.");
       return;
     }
-    if (file.size > maxRef.current) {
-      toast.error(`${file.name} is larger than ${formatBytes(maxRef.current)}.`);
+    if (file.size > MAX_FILE_BYTES) {
+      toast.error(`${file.name} is larger than ${formatBytes(MAX_FILE_BYTES)}.`);
       return;
     }
-    await patchFile(transfer.token, manageToken, {
-      action: "file",
-      fileId,
+    updateDemoFile(transfer.token, manageToken, fileId, {
       name: file.name,
       size: file.size,
       mime: file.type || "application/octet-stream",
@@ -350,7 +325,7 @@ export function Composer() {
       error: null,
     };
     setFiles([local]);
-    void runUpload([local], transfer.token, manageToken, mode);
+    void runUpload([local], transfer.token, manageToken);
   }
 
   const total = files.reduce((sum, file) => sum + Math.max(0, file.file.size), 0);
@@ -399,6 +374,7 @@ export function Composer() {
         <h1 className="text-base font-semibold">New transfer</h1>
         <span className="text-xs text-muted-foreground">Draft</span>
       </div>
+      <DemoNote className="text-center lg:hidden" />
       {phase === "uploading" ? (
         <button type="button" className="rounded-xl border bg-card px-3 py-2 text-left text-sm" onClick={() => setShowProgress(true)}>
           <span className="font-medium">{failed ? "Upload failed" : paused ? "Upload paused" : "Uploading"}</span>
@@ -408,7 +384,7 @@ export function Composer() {
       <div className="hidden items-end justify-between gap-4 lg:flex">
         <div>
           <h1 className="text-[28px] leading-none font-semibold tracking-[-0.03em]">New transfer</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Nothing leaves your machine until you press send.</p>
+          <DemoNote className="mt-2 text-sm text-muted-foreground" />
         </div>
         <p className="text-xs text-muted-foreground">{savedAt ? `Draft saved ${formatClock(savedAt)}` : "Draft"}</p>
       </div>
@@ -419,7 +395,7 @@ export function Composer() {
             <DropZone onFiles={addFiles} />
           </div>
           {files.length === 0 ? (
-            <p className="text-sm text-muted-foreground lg:hidden">Add files to start a transfer. Nothing is uploaded until you create the link.</p>
+            <p className="text-sm text-muted-foreground lg:hidden">Add files to start a transfer.</p>
           ) : (
             <div className="flex flex-col gap-2">
               <p className="text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase lg:hidden">Files · {files.length}</p>
@@ -429,7 +405,7 @@ export function Composer() {
                   const file = files.find((item) => item.id === id);
                   if (file) setRename({ id, name: file.name });
                 }}
-                onRemove={(id) => setFiles((current) => revalidate(current.filter((file) => file.id !== id), maxBytes))}
+                onRemove={(id) => setFiles((current) => revalidate(current.filter((file) => file.id !== id), MAX_FILE_BYTES))}
                 onAdd={() => addRef.current?.click()}
                 onAddFolder={() => openFolder(folderRef.current)}
               />
@@ -466,7 +442,7 @@ export function Composer() {
                 ? { ...item, file, name: file.name, relativePath: relativeFolder(file), status: "ready" as const, error: null, bytesUploaded: 0 }
                 : item,
             );
-            return revalidate(next, maxBytes);
+            return revalidate(next, MAX_FILE_BYTES);
           });
         }}
       />
@@ -500,7 +476,7 @@ export function Composer() {
                 if (!rename) return;
                 const name = rename.name.trim();
                 if (!name) return;
-                setFiles((current) => revalidate(current.map((file) => (file.id === rename.id ? { ...file, name } : file)), maxBytes));
+                setFiles((current) => revalidate(current.map((file) => (file.id === rename.id ? { ...file, name } : file)), MAX_FILE_BYTES));
                 setRename(null);
               }}
             >
@@ -522,7 +498,7 @@ function RecentList({ transfers, query, now }: { transfers: PublicTransfer[]; qu
     <section className="hidden rounded-2xl border bg-card lg:block">
       <div className="flex items-center justify-between px-4 py-3">
         <h2 className="text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Recent</h2>
-        <a href="/transfers" className="text-xs font-medium text-primary">
+        <a href="/transfers/" className="text-xs font-medium text-primary">
           View all
         </a>
       </div>
@@ -532,7 +508,7 @@ function RecentList({ transfers, query, now }: { transfers: PublicTransfer[]; qu
         <ul>
           {filtered.slice(0, 5).map((transfer) => (
             <li key={transfer.token} className="flex items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-              <a href={`/t/${transfer.token}`} className="min-w-0 truncate font-medium">
+              <a href={transferPath(transfer.token)} className="min-w-0 truncate font-medium">
                 {transfer.title}
               </a>
               <span className="shrink-0 text-xs text-muted-foreground">{recentMeta(transfer, now)}</span>
@@ -609,19 +585,8 @@ function resetDraft(setFiles: (files: LocalFile[]) => void, setOptions: (options
   writeDraft(initialOptions);
 }
 
-async function patchFile(token: string, manageToken: string, body: Record<string, unknown>) {
-  await fetch(`/api/transfers/${token}`, {
-    method: "PATCH",
-    headers: { "content-type": "application/json", "x-lade-manage": manageToken },
-    body: JSON.stringify(body),
-  });
-}
-
 function loadRecent(apply: (transfers: PublicTransfer[]) => void) {
-  fetch("/api/transfers")
-    .then((response) => response.json())
-    .then((data: { transfers?: PublicTransfer[] }) => apply(data.transfers ?? []))
-    .catch(() => undefined);
+  apply(listDemoTransfers());
 }
 
 function wait(ms: number) {

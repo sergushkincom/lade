@@ -12,12 +12,16 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 Lade is an open-source file transfer app. Read `docs/PROJECT.md` before adding scope.
 
+## Hosting
+
+Cloudflare Pages. This is a static demo with no backend. Files stay in the browser. The old Vercel project, and its Blob and Postgres stores, can be deleted after launch.
+
 ## Product
 
-- The public link points at a transfer record, never at a raw file URL.
-- Downloads and previews go through our route, which checks expiry, password, and the download limit. A preview does not count as a download.
-- Keep uploads behind `lib/storage` and records behind `lib/transfers/store.ts`. Blob and Postgres are optional. The app has to run with neither.
-- Password and download limit are enforced. Do not claim encryption or email alerts that the code does not send.
+- The public link points at a transfer id in the page hash, never at a raw file URL.
+- Downloads and previews read that transfer from this browser. Expiry, password, and the download limit are checked here. A preview does not count as a download.
+- There is no API, Blob store, or database. Do not add a route handler, a Worker, or a server action.
+- Password and download limit are enforced in the browser. Do not claim encryption or email alerts that the code does not send.
 - UI: Geist and Geist Mono, Lucide, the tokens in `app/globals.css`, radii 6 / 10 / 16, 4px spacing. Light and dark. No Motion library. Plain CSS transitions are fine.
 - Match the existing screens: desktop shell, mobile send, progress, link ready, download. Do not restyle it into a generic dashboard.
 

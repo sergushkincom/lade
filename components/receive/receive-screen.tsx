@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/brand/logo";
+import { DemoNote } from "@/components/demo-note";
 import { FilePreview } from "@/components/receive/file-preview";
 import { ExpiryMeter } from "@/components/transfer/expiry-meter";
 import { Button } from "@/components/ui/button";
 import { showGooeyNotice } from "@/components/ui/gooey-notice";
+import { demoView, openDemoFile, zipDemoTransfer } from "@/lib/client/demo";
 import { formatBytes } from "@/lib/transfers/format";
 import { previewKind } from "@/lib/transfers/preview";
 import type { PublicFile, PublicTransfer, TransferView } from "@/lib/transfers/types";
@@ -22,10 +24,7 @@ export function ReceiveScreen({ token }: { token: string }) {
   const expiredTold = useRef("");
 
   function reload() {
-    return fetch(`/api/transfers/${token}`)
-      .then((response) => response.json())
-      .then((data: TransferView) => setView(data))
-      .catch(() => setView({ state: "not-found" }));
+    setView(demoView(token));
   }
 
   useEffect(() => {
@@ -59,6 +58,7 @@ export function ReceiveScreen({ token }: { token: string }) {
         </Link>
         <span className="text-sm text-muted-foreground">Secure download</span>
       </header>
+      <DemoNote className="mx-auto w-full max-w-[440px] px-4 pb-2 text-center md:max-w-[720px]" />
       <main className="mx-auto flex min-h-[calc(100dvh-4.5rem)] w-full max-w-[440px] flex-col px-4 pb-6 md:max-w-[720px]">
         {view === null ? <p className="text-sm text-muted-foreground">Loading transfer</p> : null}
         {view && view.state !== "ready" ? <Status state={view} now={now} /> : null}
@@ -233,19 +233,16 @@ function FileThumb({ token, file, password }: { token: string; file: PublicFile;
   useEffect(() => {
     if (!image) return;
     let url = "";
-    const controller = new AbortController();
-    const headers: Record<string, string> = {};
-    if (password) headers["x-lade-password"] = password;
-    fetch(`/api/transfers/${token}/files/${file.id}?preview=1`, { headers, signal: controller.signal })
-      .then((response) => (response.ok ? response.blob() : null))
-      .then((blob) => {
-        if (!blob) return;
-        url = URL.createObjectURL(blob);
+    let cancelled = false;
+    openDemoFile(token, file.id, password, true)
+      .then((result) => {
+        if (cancelled || !result.ok) return;
+        url = URL.createObjectURL(result.blob);
         setSrc(url);
       })
       .catch(() => undefined);
     return () => {
-      controller.abort();
+      cancelled = true;
       if (url) URL.revokeObjectURL(url);
     };
   }, [file, image, password, token]);
@@ -301,34 +298,17 @@ function Status({ state, now }: { state: Exclude<TransferView, { state: "ready" 
 }
 
 async function saveFile(token: string, file: PublicFile, password: string) {
-  const headers: Record<string, string> = {};
-  if (password) headers["x-lade-password"] = password;
-  const response = await fetch(`/api/transfers/${token}/files/${file.id}`, { headers });
-  if (!response.ok) return readError(response);
-  const blob = await response.blob();
-  downloadBlob(blob, file.name);
+  const result = await openDemoFile(token, file.id, password, false);
+  if (!result.ok) return result.message;
+  downloadBlob(result.blob, file.name);
   return null;
 }
 
 async function saveArchive(token: string, title: string, password: string) {
-  const response = await fetch(`/api/transfers/${token}/archive`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ password }),
-  });
-  if (!response.ok) return readError(response);
-  const blob = await response.blob();
-  downloadBlob(blob, `${title || "transfer"}.zip`);
+  const result = await zipDemoTransfer(token, password);
+  if (!result.ok) return result.message;
+  downloadBlob(result.blob, result.name || `${title || "transfer"}.zip`);
   return null;
-}
-
-async function readError(response: Response) {
-  try {
-    const data = (await response.json()) as { message?: string };
-    return data.message ?? "Download failed.";
-  } catch {
-    return "Download failed.";
-  }
 }
 
 function downloadBlob(blob: Blob, name: string) {

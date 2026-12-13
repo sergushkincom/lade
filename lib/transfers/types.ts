@@ -80,10 +80,3 @@ export type TransferView =
   | { state: "failed"; title: string }
   | { state: "cancelled"; title: string }
   | { state: "not-found" };
-
-export type UploadMode = "blob" | "local";
-
-export type UploadPlan = {
-  mode: UploadMode;
-  maxFileBytes: number;
-};

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { showGooeyNotice } from "@/components/ui/gooey-notice";
+import { transferUrl } from "@/lib/client/demo";
 import { formatBytes, formatDayTime } from "@/lib/transfers/format";
 import type { PublicTransfer } from "@/lib/transfers/types";
 
@@ -21,7 +22,7 @@ export function LinkReady({
   const [svg, setSvg] = useState("");
   const [copied, setCopied] = useState(false);
   const total = transfer.files.reduce((sum, file) => sum + file.size, 0);
-  const href = `${typeof window === "undefined" ? "" : window.location.origin}/t/${transfer.token}`;
+  const href = transferUrl(transfer.token);
 
   useEffect(() => {
     if (new Date(transfer.expiresAt).getTime() > Date.now()) return;

@@ -23,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "@/components/ui/empty";
+import { extendDemoExpiry, listDemoTransfers, managePath, setDemoStatus, transferPath } from "@/lib/client/demo";
 import { manageTokenFor } from "@/lib/client/session";
 import { formatDay } from "@/lib/transfers/format";
 import { EXPIRY_OPTIONS, type ExpiryId, type PublicTransfer } from "@/lib/transfers/types";
@@ -46,13 +47,11 @@ export function SentList() {
   const [busy, setBusy] = useState<string | null>(null);
   const [revoke, setRevoke] = useState<PublicTransfer | null>(null);
 
-  async function load() {
+  function load() {
     try {
-      const response = await fetch("/api/transfers");
-      if (!response.ok) throw new Error("load");
-      const data = (await response.json()) as { transfers?: PublicTransfer[] };
-      setTransfers(data.transfers ?? []);
-      setManaged(new Set((data.transfers ?? []).filter((item) => manageTokenFor(item.token)).map((item) => item.token)));
+      const transfers = listDemoTransfers();
+      setTransfers(transfers);
+      setManaged(new Set(transfers.filter((item) => manageTokenFor(item.token)).map((item) => item.token)));
       setNow(Date.now());
       setPhase("ready");
     } catch {
@@ -79,18 +78,13 @@ export function SentList() {
     }
     setBusy(transfer.token);
     try {
-      const response = await fetch(`/api/transfers/${transfer.token}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json", "x-lade-manage": secret },
-        body: JSON.stringify({ action: "extend", expiry }),
-      });
-      const data = (await response.json().catch(() => ({}))) as { message?: string; transfer?: PublicTransfer };
-      if (!response.ok || !data.transfer) {
-        toast.error(data.message ?? "Could not extend that transfer.");
+      const next = extendDemoExpiry(transfer.token, secret, expiry);
+      if (!next) {
+        toast.error("Could not extend that transfer.");
         return;
       }
-      toast.success(`Extended to ${formatDay(data.transfer.expiresAt)}`);
-      await load();
+      toast.success(`Extended to ${formatDay(next.expiresAt)}`);
+      load();
     } catch {
       toast.error("Could not extend that transfer.");
     } finally {
@@ -109,18 +103,13 @@ export function SentList() {
     }
     setBusy(target.token);
     try {
-      const response = await fetch(`/api/transfers/${target.token}`, {
-        method: "PATCH",
-        headers: { "content-type": "application/json", "x-lade-manage": secret },
-        body: JSON.stringify({ action: "status", status: "cancelled" }),
-      });
-      const data = (await response.json().catch(() => ({}))) as { message?: string };
-      if (!response.ok) {
-        toast.error(data.message ?? "Could not revoke that transfer.");
+      const next = setDemoStatus(target.token, secret, "cancelled");
+      if (!next) {
+        toast.error("Could not revoke that transfer.");
         return;
       }
       toast.success("Link revoked.");
-      await load();
+      load();
     } catch {
       toast.error("Could not revoke that transfer.");
     } finally {
@@ -386,5 +375,5 @@ function downloadLabel(transfer: PublicTransfer) {
 
 function hrefFor(transfer: PublicTransfer) {
   const manage = manageTokenFor(transfer.token);
-  return manage ? `/s/${manage}` : `/t/${transfer.token}`;
+  return manage ? managePath(manage) : transferPath(transfer.token);
 }
