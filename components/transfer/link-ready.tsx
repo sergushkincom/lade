@@ -21,7 +21,7 @@ export function LinkReady({
   const [svg, setSvg] = useState("");
   const [copied, setCopied] = useState(false);
   const total = transfer.files.reduce((sum, file) => sum + file.size, 0);
-  const href = `${typeof window === "undefined" ? "" : window.location.origin}/t/${transfer.token}`;
+  const href = `${typeof window === "undefined" ? "" : window.location.origin}/t#${transfer.token}`;
 
   useEffect(() => {
     if (new Date(transfer.expiresAt).getTime() > Date.now()) return;
@@ -96,7 +96,9 @@ export function LinkReady({
         )}
       </div>
       <div className="mt-3 flex items-center gap-2">
-        <p className="min-w-0 flex-1 truncate rounded-lg border bg-card px-3 py-2 font-mono text-xs">{href.replace(/^https?:\/\//, "")}</p>
+        <a href={href} className="min-w-0 flex-1 truncate rounded-lg border bg-card px-3 py-2 font-mono text-xs">
+          {href.replace(/^https?:\/\//, "")}
+        </a>
         <Button type="button" className="relative z-30" onClick={copy}>
           <CopyIcon data-icon="inline-start" />
           {copied ? "Copied" : "Copy"}

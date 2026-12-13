@@ -25,27 +25,13 @@ npm run dev
 
 Open http://localhost:3000.
 
-With no keys configured, files stay in a `.data` folder on this machine. That is enough to try the whole path: add files, send, open the link, download.
+Files stay in the browser. Add files, send, open the link, download. Nothing is uploaded.
 
 ## Deploy
 
-Import this repo in Vercel and deploy it. It runs with no extra services.
+Cloudflare Pages, static demo, no backend. Build with `npm run build`. Publish the `out` directory.
 
-- Blob is optional. Set `BLOB_READ_WRITE_TOKEN` and browser uploads go to Vercel Blob. The link still points at the transfer.
-- Postgres is optional. Set `DATABASE_URL` and transfer records go there. Without it, records stay on disk, or in memory when the disk cannot be written.
-
-[DENYS: how you want people to deploy it, if you care.]
-
-## Storage
-
-| Variable | What it does |
-|---|---|
-| `BLOB_READ_WRITE_TOKEN` | Browser uploads go to Vercel Blob. The link still points at the transfer, not at a file. |
-| `DATABASE_URL` | Transfer records go to Postgres. Without it, they live in `.data`, or in memory if the disk cannot be written. |
-
-Copy `.env.example` to `.env.local` when you use either.
-
-On a host with no Blob token, files have to pass through the server and stay small (about 4 MB). Locally the cap is 512 MB per file.
+The site is https://lade.pages.dev for now. The old Vercel project and its stores can be deleted after launch.
 
 ## License
 

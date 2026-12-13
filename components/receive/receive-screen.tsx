@@ -9,6 +9,7 @@ import { FilePreview } from "@/components/receive/file-preview";
 import { ExpiryMeter } from "@/components/transfer/expiry-meter";
 import { Button } from "@/components/ui/button";
 import { showGooeyNotice } from "@/components/ui/gooey-notice";
+import { openDemoArchive, openDemoFile, viewTransfer } from "@/lib/demo/store";
 import { formatBytes } from "@/lib/transfers/format";
 import { previewKind } from "@/lib/transfers/preview";
 import type { PublicFile, PublicTransfer, TransferView } from "@/lib/transfers/types";
@@ -22,10 +23,11 @@ export function ReceiveScreen({ token }: { token: string }) {
   const expiredTold = useRef("");
 
   function reload() {
-    return fetch(`/api/transfers/${token}`)
-      .then((response) => response.json())
-      .then((data: TransferView) => setView(data))
-      .catch(() => setView({ state: "not-found" }));
+    try {
+      setView(viewTransfer(token));
+    } catch {
+      setView({ state: "not-found" });
+    }
   }
 
   useEffect(() => {
@@ -233,19 +235,20 @@ function FileThumb({ token, file, password }: { token: string; file: PublicFile;
   useEffect(() => {
     if (!image) return;
     let url = "";
-    const controller = new AbortController();
-    const headers: Record<string, string> = {};
-    if (password) headers["x-lade-password"] = password;
-    fetch(`/api/transfers/${token}/files/${file.id}?preview=1`, { headers, signal: controller.signal })
-      .then((response) => (response.ok ? response.blob() : null))
+    let active = true;
+    openDemoFile(token, file.id, { password, preview: true })
+      .then((result) => {
+        if (!active || "error" in result) return null;
+        return result.blob;
+      })
       .then((blob) => {
-        if (!blob) return;
+        if (!blob || !active) return;
         url = URL.createObjectURL(blob);
         setSrc(url);
       })
       .catch(() => undefined);
     return () => {
-      controller.abort();
+      active = false;
       if (url) URL.revokeObjectURL(url);
     };
   }, [file, image, password, token]);
@@ -301,34 +304,17 @@ function Status({ state, now }: { state: Exclude<TransferView, { state: "ready" 
 }
 
 async function saveFile(token: string, file: PublicFile, password: string) {
-  const headers: Record<string, string> = {};
-  if (password) headers["x-lade-password"] = password;
-  const response = await fetch(`/api/transfers/${token}/files/${file.id}`, { headers });
-  if (!response.ok) return readError(response);
-  const blob = await response.blob();
-  downloadBlob(blob, file.name);
+  const result = await openDemoFile(token, file.id, { password, preview: false });
+  if ("error" in result) return result.error;
+  downloadBlob(result.blob, file.name);
   return null;
 }
 
 async function saveArchive(token: string, title: string, password: string) {
-  const response = await fetch(`/api/transfers/${token}/archive`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ password }),
-  });
-  if (!response.ok) return readError(response);
-  const blob = await response.blob();
-  downloadBlob(blob, `${title || "transfer"}.zip`);
+  const result = await openDemoArchive(token, password);
+  if ("error" in result) return result.error;
+  downloadBlob(result.blob, result.name || `${title || "transfer"}.zip`);
   return null;
-}
-
-async function readError(response: Response) {
-  try {
-    const data = (await response.json()) as { message?: string };
-    return data.message ?? "Download failed.";
-  } catch {
-    return "Download failed.";
-  }
 }
 
 function downloadBlob(blob: Blob, name: string) {

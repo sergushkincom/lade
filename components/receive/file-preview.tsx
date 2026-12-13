@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { PdfPreview } from "@/components/receive/pdf-preview";
 import { VideoPreview } from "@/components/receive/video-preview";
+import { openDemoFile } from "@/lib/demo/store";
 import { previewKind } from "@/lib/transfers/preview";
 import type { PublicFile } from "@/lib/transfers/types";
 
@@ -37,25 +38,18 @@ export function FilePreview({
 
     let active = true;
     let objectUrl = "";
-    const controller = new AbortController();
-    const headers: Record<string, string> = {};
-    if (password) headers["x-lade-password"] = password;
-
-    fetch(`/api/transfers/${token}/files/${file.id}?preview=1`, { headers, signal: controller.signal })
-      .then(async (response) => {
-        if (!response.ok) {
-          const data = (await response.json().catch(() => null)) as { message?: string } | null;
-          throw new Error(data?.message || FALLBACK);
-        }
+    openDemoFile(token, file.id, { password, preview: true })
+      .then(async (result) => {
+        if (!active) return;
+        if ("error" in result) throw new Error(result.error || FALLBACK);
         if (kind === "pdf") {
-          const bytes = new Uint8Array(await response.arrayBuffer());
+          const bytes = new Uint8Array(await result.blob.arrayBuffer());
           if (!active) return;
           if (bytes.byteLength === 0) throw new Error(FALLBACK);
           setPdf(bytes);
           setUrl(null);
         } else {
-          const blob = await response.blob();
-          const typed = new Blob([blob], { type: file.mime || "video/mp4" });
+          const typed = new Blob([result.blob], { type: file.mime || "video/mp4" });
           objectUrl = URL.createObjectURL(typed);
           if (!active) {
             URL.revokeObjectURL(objectUrl);
@@ -67,7 +61,7 @@ export function FilePreview({
         if (active) setPhase("ready");
       })
       .catch((caught: unknown) => {
-        if (!active || controller.signal.aborted) return;
+        if (!active) return;
         setPhase("error");
         setPdf(null);
         setUrl(null);
@@ -76,7 +70,6 @@ export function FilePreview({
 
     return () => {
       active = false;
-      controller.abort();
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [blocked, file.id, file.mime, file.size, kind, password, token]);

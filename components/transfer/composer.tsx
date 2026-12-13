@@ -17,8 +17,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { isAbort, uploadTransferFile } from "@/lib/client/upload";
 import { readDraft, readWorkspace, rememberSent, writeDraft } from "@/lib/client/session";
+import { createDemoTransfer, listTransfers, patchTransfer, viewTransfer } from "@/lib/demo/store";
 import { daysLeft, formatBytes, formatClock, formatDay } from "@/lib/transfers/format";
-import type { ExpiryId, NotifyMode, PublicTransfer, RegionId, UploadMode } from "@/lib/transfers/types";
+import { MAX_FILE_BYTES } from "@/lib/transfers/limits";
+import type { ExpiryId, NotifyMode, PublicTransfer, RegionId } from "@/lib/transfers/types";
 import { cn } from "@/lib/utils";
 
 type LocalFile = {
@@ -51,7 +53,7 @@ export function Composer() {
   const [options, setOptions] = useState<DeliveryOptions>(initialOptions);
   const [files, setFiles] = useState<LocalFile[]>([]);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
-  const [maxBytes, setMaxBytes] = useState(512 * 1024 * 1024);
+  const maxBytes = MAX_FILE_BYTES;
   const [phase, setPhase] = useState<"compose" | "uploading" | "ready">("compose");
   const [showProgress, setShowProgress] = useState(false);
   const [paused, setPaused] = useState(false);
@@ -59,7 +61,6 @@ export function Composer() {
   const [sending, setSending] = useState(false);
   const [transfer, setTransfer] = useState<PublicTransfer | null>(null);
   const [manageToken, setManageToken] = useState<string | null>(null);
-  const [mode, setMode] = useState<UploadMode>("local");
   const [loaded, setLoaded] = useState(0);
   const [speed, setSpeed] = useState(0);
   const [average, setAverage] = useState(0);
@@ -93,12 +94,6 @@ export function Composer() {
         }));
       }
     }, 0);
-    fetch("/api/meta")
-      .then((response) => response.json())
-      .then((data: { maxFileBytes?: number }) => {
-        if (data.maxFileBytes) setMaxBytes(data.maxFileBytes);
-      })
-      .catch(() => undefined);
     loadRecent(setRecent);
     return () => window.clearTimeout(handle);
   }, []);
@@ -156,28 +151,23 @@ export function Composer() {
     if (blocked || sending) return;
     setSending(true);
     try {
-      const response = await fetch("/api/transfers", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          ...options,
-          senderName: readWorkspace(),
-          senderEmail: options.from,
-          downloadLimit: options.downloadLimit ? Number(options.downloadLimit) : null,
-          files: files.map((file) => ({
-            name: file.name,
-            size: file.file.size,
-            mime: file.file.type,
-            relativePath: file.relativePath,
-          })),
-        }),
+      const data = await createDemoTransfer({
+        ...options,
+        senderName: readWorkspace(),
+        senderEmail: options.from,
+        downloadLimit: options.downloadLimit ? Number(options.downloadLimit) : null,
+        files: files.map((file) => ({
+          name: file.name,
+          size: file.file.size,
+          mime: file.file.type,
+          relativePath: file.relativePath,
+        })),
       });
-      const data = await response.json();
-      if (!response.ok) {
-        toast.error(data.message ?? "Could not start the transfer.");
+      if ("error" in data) {
+        toast.error(data.error);
         return;
       }
-      const created = data.transfer as PublicTransfer;
+      const created = data.transfer;
       const mapped = files.map((file, index) => ({
         ...file,
         id: created.files[index]?.id ?? file.id,
@@ -188,7 +178,6 @@ export function Composer() {
       setFiles(mapped);
       setTransfer(created);
       setManageToken(data.manageToken);
-      setMode(data.upload.mode);
       setPhase("uploading");
       setShowProgress(true);
       setFailed(false);
@@ -196,13 +185,13 @@ export function Composer() {
       pausedRef.current = false;
       cancelRef.current = false;
       rememberSent({ token: created.token, manageToken: data.manageToken, title: created.title });
-      void runUpload(mapped, created.token, data.manageToken, data.upload.mode);
+      void runUpload(mapped, created.token, data.manageToken);
     } finally {
       setSending(false);
     }
   }
 
-  async function runUpload(list: LocalFile[], token: string, secret: string, uploadMode: UploadMode) {
+  async function runUpload(list: LocalFile[], token: string, secret: string) {
     const started = performance.now();
     let lastBytes = 0;
     let lastTime = started;
@@ -238,13 +227,11 @@ export function Composer() {
           const key = await uploadTransferFile({
             file: item.file,
             token,
-            manageToken: secret,
             fileId: item.id,
-            mode: uploadMode,
             signal: controller.signal,
             onProgress: (bytes) => publish(item.id, bytes),
           });
-          await patchFile(token, secret, {
+          patchFile(token, secret, {
             action: "file",
             fileId: item.id,
             status: "ready",
@@ -263,13 +250,13 @@ export function Composer() {
           if (cancelRef.current || isAbort(error)) return;
           const message = error instanceof Error ? error.message : "Upload failed.";
           setFiles((current) => current.map((file) => (file.id === item.id ? { ...file, status: "error", error: message } : file)));
-          await patchFile(token, secret, { action: "file", fileId: item.id, status: "error", error: message });
+          patchFile(token, secret, { action: "file", fileId: item.id, status: "error", error: message });
           setFailed(true);
           return;
         }
       }
     }
-    const view = await fetch(`/api/transfers/${token}`).then((response) => response.json());
+    const view = viewTransfer(token);
     if (view.state === "ready") {
       setTransfer(view.transfer);
       setPhase("ready");
@@ -298,7 +285,7 @@ export function Composer() {
     pausedRef.current = false;
     abortRef.current?.abort();
     if (transfer && manageToken) {
-      await patchFile(transfer.token, manageToken, { action: "status", status: "cancelled" });
+      patchFile(transfer.token, manageToken, { action: "status", status: "cancelled" });
     }
     setPhase("compose");
     setShowProgress(false);
@@ -313,7 +300,7 @@ export function Composer() {
     setFailed(false);
     pausedRef.current = false;
     setPaused(false);
-    void runUpload(filesRef.current, transfer.token, manageToken, mode);
+    void runUpload(filesRef.current, transfer.token, manageToken);
   }
 
   async function replaceReady(fileId: string, file: File) {
@@ -326,7 +313,7 @@ export function Composer() {
       toast.error(`${file.name} is larger than ${formatBytes(maxRef.current)}.`);
       return;
     }
-    await patchFile(transfer.token, manageToken, {
+    patchFile(transfer.token, manageToken, {
       action: "file",
       fileId,
       name: file.name,
@@ -350,7 +337,7 @@ export function Composer() {
       error: null,
     };
     setFiles([local]);
-    void runUpload([local], transfer.token, manageToken, mode);
+    void runUpload([local], transfer.token, manageToken);
   }
 
   const total = files.reduce((sum, file) => sum + Math.max(0, file.file.size), 0);
@@ -399,6 +386,7 @@ export function Composer() {
         <h1 className="text-base font-semibold">New transfer</h1>
         <span className="text-xs text-muted-foreground">Draft</span>
       </div>
+      <p className="text-xs text-muted-foreground lg:hidden">Demo. Files never leave this browser.</p>
       {phase === "uploading" ? (
         <button type="button" className="rounded-xl border bg-card px-3 py-2 text-left text-sm" onClick={() => setShowProgress(true)}>
           <span className="font-medium">{failed ? "Upload failed" : paused ? "Upload paused" : "Uploading"}</span>
@@ -408,7 +396,7 @@ export function Composer() {
       <div className="hidden items-end justify-between gap-4 lg:flex">
         <div>
           <h1 className="text-[28px] leading-none font-semibold tracking-[-0.03em]">New transfer</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Nothing leaves your machine until you press send.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Demo. Files never leave this browser.</p>
         </div>
         <p className="text-xs text-muted-foreground">{savedAt ? `Draft saved ${formatClock(savedAt)}` : "Draft"}</p>
       </div>
@@ -419,7 +407,7 @@ export function Composer() {
             <DropZone onFiles={addFiles} />
           </div>
           {files.length === 0 ? (
-            <p className="text-sm text-muted-foreground lg:hidden">Add files to start a transfer. Nothing is uploaded until you create the link.</p>
+            <p className="text-sm text-muted-foreground lg:hidden">Add files to start a transfer.</p>
           ) : (
             <div className="flex flex-col gap-2">
               <p className="text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase lg:hidden">Files · {files.length}</p>
@@ -532,7 +520,7 @@ function RecentList({ transfers, query, now }: { transfers: PublicTransfer[]; qu
         <ul>
           {filtered.slice(0, 5).map((transfer) => (
             <li key={transfer.token} className="flex items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-              <a href={`/t/${transfer.token}`} className="min-w-0 truncate font-medium">
+              <a href={`/t#${transfer.token}`} className="min-w-0 truncate font-medium">
                 {transfer.title}
               </a>
               <span className="shrink-0 text-xs text-muted-foreground">{recentMeta(transfer, now)}</span>
@@ -609,19 +597,16 @@ function resetDraft(setFiles: (files: LocalFile[]) => void, setOptions: (options
   writeDraft(initialOptions);
 }
 
-async function patchFile(token: string, manageToken: string, body: Record<string, unknown>) {
-  await fetch(`/api/transfers/${token}`, {
-    method: "PATCH",
-    headers: { "content-type": "application/json", "x-lade-manage": manageToken },
-    body: JSON.stringify(body),
-  });
+function patchFile(token: string, secret: string, body: Parameters<typeof patchTransfer>[2]) {
+  patchTransfer(token, secret, body);
 }
 
 function loadRecent(apply: (transfers: PublicTransfer[]) => void) {
-  fetch("/api/transfers")
-    .then((response) => response.json())
-    .then((data: { transfers?: PublicTransfer[] }) => apply(data.transfers ?? []))
-    .catch(() => undefined);
+  try {
+    apply(listTransfers());
+  } catch {
+    apply([]);
+  }
 }
 
 function wait(ms: number) {
