@@ -19,9 +19,19 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = "https://lade.pages.dev";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: "Lade",
   description: "File transfer for teams that ship heavy work.",
+  alternates: { canonical: "/" },
+  openGraph: {
+    title: "Lade",
+    description: "File transfer for teams that ship heavy work.",
+    url: siteUrl,
+    siteName: "Lade",
+  },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
