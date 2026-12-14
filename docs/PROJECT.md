@@ -38,4 +38,4 @@ Teams that move heavy work between themselves and a client. Design, production, 
 - No secrets in the repo.
 - Keep the interface business-like: graphite and paper, one orange, Geist, no decorative motion.
 - Demo size limits are on purpose.
-- Hosted on Cloudflare Pages as a static demo. No backend. The old Vercel project and its stores can be deleted after launch.
+- Hosted on Cloudflare Pages at https://lade-3ev.pages.dev as a static demo. No backend. The old Vercel project and its stores can be deleted after launch.
