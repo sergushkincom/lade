@@ -415,3 +415,44 @@
     border: 1px solid CanvasText;
   }
 }
+
+.download-ring-track,
+.download-ring-value,
+.download-all-fill {
+  transition: none;
+}
+
+.download-ring-track {
+  fill: none;
+  stroke: var(--dash);
+}
+
+.download-ring-value {
+  fill: none;
+  stroke: var(--primary);
+}
+
+.download-all-track {
+  background: color-mix(in srgb, var(--primary-foreground) 28%, transparent);
+}
+
+.download-all-fill {
+  background: var(--primary-foreground);
+}
+
+@media (forced-colors: active) {
+  .download-ring-track {
+    stroke: CanvasText;
+  }
+
+  .download-ring-value,
+  .download-all-fill {
+    stroke: Highlight;
+    background: Highlight;
+  }
+
+  .download-all-track {
+    background: Canvas;
+    border: 1px solid CanvasText;
+  }
+}
