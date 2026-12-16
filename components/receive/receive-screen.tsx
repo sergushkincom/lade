@@ -1,10 +1,11 @@
 "use client";
 
-import { DownloadIcon, FileIcon, LockIcon } from "lucide-react";
+import { CheckIcon, DownloadIcon, FileIcon, LockIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/brand/logo";
+import { ARCHIVE_KEY, DownloadAllBar, ProgressRing, useDownloadProgress, type Prepared } from "@/components/receive/download-feedback";
 import { FilePreview } from "@/components/receive/file-preview";
 import { ExpiryMeter } from "@/components/transfer/expiry-meter";
 import { Button } from "@/components/ui/button";
@@ -16,9 +17,6 @@ import type { PublicFile, PublicTransfer, TransferView } from "@/lib/transfers/t
 
 export function ReceiveScreen({ token }: { token: string }) {
   const [view, setView] = useState<TransferView | null>(null);
-  const [password, setPassword] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [now, setNow] = useState<number | null>(null);
   const expiredTold = useRef("");
 
@@ -65,30 +63,7 @@ export function ReceiveScreen({ token }: { token: string }) {
         {view === null ? <p className="text-sm text-muted-foreground">Loading transfer</p> : null}
         {view && view.state !== "ready" ? <Status state={view} now={now} /> : null}
         {view?.state === "ready" ? (
-          <Ready
-            transfer={view.transfer}
-            now={now}
-            password={password}
-            error={error}
-            busy={busy}
-            onPassword={setPassword}
-            onDownloadFile={async (file) => {
-              setBusy(true);
-              setError(null);
-              const failure = await saveFile(token, file, password);
-              setBusy(false);
-              if (failure) setError(failure);
-              else void reload();
-            }}
-            onDownloadAll={async () => {
-              setBusy(true);
-              setError(null);
-              const failure = await saveArchive(token, view.transfer.title, password);
-              setBusy(false);
-              if (failure) setError(failure);
-              else void reload();
-            }}
-          />
+          <Ready token={token} transfer={view.transfer} now={now} onReload={reload} />
         ) : null}
       </main>
     </div>
@@ -96,27 +71,51 @@ export function ReceiveScreen({ token }: { token: string }) {
 }
 
 function Ready({
+  token,
   transfer,
   now,
-  password,
-  error,
-  busy,
-  onPassword,
-  onDownloadFile,
-  onDownloadAll,
+  onReload,
 }: {
+  token: string;
   transfer: PublicTransfer;
   now: number | null;
-  password: string;
-  error: string | null;
-  busy: boolean;
-  onPassword: (value: string) => void;
-  onDownloadFile: (file: PublicFile) => void;
-  onDownloadAll: () => void;
+  onReload: () => void;
 }) {
   const total = transfer.files.reduce((sum, file) => sum + file.size, 0);
   const letter = transfer.senderName.slice(0, 1).toUpperCase();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const progress = useDownloadProgress();
+  const running = progress.pendingKey !== null;
+
+  async function downloadFile(file: PublicFile) {
+    if (running) return;
+    setError(null);
+    const outcome = await progress.start({
+      key: file.id,
+      label: file.name,
+      bytes: file.size,
+      done: `Downloaded ${file.name}`,
+      prepare: () => loadFile(token, file, password),
+    });
+    if (outcome.status === "error") setError(outcome.message);
+    if (outcome.status === "done") onReload();
+  }
+
+  async function downloadAll() {
+    if (running) return;
+    setError(null);
+    const outcome = await progress.start({
+      key: ARCHIVE_KEY,
+      label: "all files",
+      bytes: total,
+      done: "All files downloaded",
+      prepare: () => loadArchive(token, transfer.title, password),
+    });
+    if (outcome.status === "error") setError(outcome.message);
+    if (outcome.status === "done") onReload();
+  }
 
   return (
     <div className="flex flex-1 flex-col gap-4">
@@ -147,6 +146,9 @@ function Ready({
           End-to-end encrypted
         </span>
       ) : null}
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {progress.status}
+      </p>
       <ul className="flex flex-col gap-2">
         {transfer.files.map((file) => {
           const kind = previewKind(file.mime, file.size);
@@ -173,9 +175,15 @@ function Ready({
                     {open ? "Hide" : "Preview"}
                   </Button>
                 ) : null}
-                <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label={`Download ${file.name}`} disabled={busy} onClick={() => onDownloadFile(file)}>
-                  <DownloadIcon />
-                </Button>
+                <FileDownloadButton
+                  name={file.name}
+                  spinning={progress.active?.key === file.id}
+                  held={progress.pendingKey === file.id}
+                  value={progress.active?.key === file.id ? progress.active.value : 0}
+                  done={progress.done.has(file.id)}
+                  blocked={running && progress.pendingKey !== file.id}
+                  onClick={() => void downloadFile(file)}
+                />
               </div>
               {open ? (
                 <div id={`preview-${file.id}`} className="min-w-0 border-t">
@@ -204,7 +212,7 @@ function Ready({
               type="password"
               value={password}
               autoComplete="off"
-              onChange={(event) => onPassword(event.target.value)}
+              onChange={(event) => setPassword(event.target.value)}
               className="h-11 w-full bg-transparent text-sm outline-none"
             />
           </div>
@@ -212,19 +220,75 @@ function Ready({
       ) : null}
       {error ? <p className="text-sm text-destructive">{error}</p> : null}
       <div className="mt-auto pt-8">
-      <Button type="button" className="relative z-30 h-12 w-full" disabled={busy} onClick={onDownloadAll}>
-        <DownloadIcon data-icon="inline-start" />
-        Download all .zip
-      </Button>
-      <p className="mt-3 text-center text-xs text-muted-foreground">
-        {transfer.downloadLimit
-          ? `${transfer.downloadCount} of ${transfer.downloadLimit} downloads used`
-          : transfer.downloadCount > 0
-            ? `${transfer.downloadCount} downloads`
-            : "No download limit"}
-      </p>
+        <Button
+          type="button"
+          className="relative z-30 h-12 w-full"
+          disabled={running && progress.pendingKey !== ARCHIVE_KEY}
+          aria-disabled={progress.pendingKey === ARCHIVE_KEY || undefined}
+          aria-busy={progress.pendingKey === ARCHIVE_KEY || undefined}
+          aria-label={
+            progress.pendingKey === ARCHIVE_KEY
+              ? "Downloading all files"
+              : progress.done.has(ARCHIVE_KEY)
+                ? "Done. All files downloaded"
+                : undefined
+          }
+          onClick={() => void downloadAll()}
+        >
+          <span className="relative z-10 inline-flex items-center gap-1.5">
+            {progress.done.has(ARCHIVE_KEY) && progress.active?.key !== ARCHIVE_KEY ? (
+              <CheckIcon data-icon="inline-start" />
+            ) : (
+              <DownloadIcon data-icon="inline-start" />
+            )}
+            {progress.done.has(ARCHIVE_KEY) && progress.active?.key !== ARCHIVE_KEY ? "Done" : "Download all .zip"}
+          </span>
+          {progress.active?.key === ARCHIVE_KEY ? <DownloadAllBar value={progress.active.value} /> : null}
+        </Button>
+        <p className="mt-3 text-center text-xs text-muted-foreground">
+          {transfer.downloadLimit
+            ? `${transfer.downloadCount} of ${transfer.downloadLimit} downloads used`
+            : transfer.downloadCount > 0
+              ? `${transfer.downloadCount} downloads`
+              : "No download limit"}
+        </p>
       </div>
     </div>
+  );
+}
+
+function FileDownloadButton({
+  name,
+  spinning,
+  held,
+  value,
+  done,
+  blocked,
+  onClick,
+}: {
+  name: string;
+  spinning: boolean;
+  held: boolean;
+  value: number;
+  done: boolean;
+  blocked: boolean;
+  onClick: () => void;
+}) {
+  const finished = done && !held;
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="shrink-0"
+      aria-label={held ? `Downloading ${name}` : finished ? `Downloaded ${name}` : `Download ${name}`}
+      disabled={blocked}
+      aria-disabled={held || undefined}
+      aria-busy={held || undefined}
+      onClick={onClick}
+    >
+      {spinning ? <ProgressRing value={value} label={name} /> : finished ? <CheckIcon className="text-success" /> : <DownloadIcon />}
+    </Button>
   );
 }
 
@@ -303,18 +367,19 @@ function Status({ state, now }: { state: Exclude<TransferView, { state: "ready" 
   );
 }
 
-async function saveFile(token: string, file: PublicFile, password: string) {
+async function loadFile(token: string, file: PublicFile, password: string): Promise<Prepared> {
   const result = await openDemoFile(token, file.id, { password, preview: false });
-  if ("error" in result) return result.error;
-  downloadBlob(result.blob, file.name);
-  return null;
+  if ("error" in result && result.error) return { error: result.error };
+  if (!("blob" in result) || !result.blob) return { error: "Could not download that file." };
+  return { save: () => downloadBlob(result.blob, file.name) };
 }
 
-async function saveArchive(token: string, title: string, password: string) {
+async function loadArchive(token: string, title: string, password: string): Promise<Prepared> {
   const result = await openDemoArchive(token, password);
-  if ("error" in result) return result.error;
-  downloadBlob(result.blob, result.name || `${title || "transfer"}.zip`);
-  return null;
+  if ("error" in result && result.error) return { error: result.error };
+  if (!("blob" in result) || !result.blob) return { error: "Could not download that file." };
+  const name = result.name || `${title || "transfer"}.zip`;
+  return { save: () => downloadBlob(result.blob, name) };
 }
 
 function downloadBlob(blob: Blob, name: string) {
