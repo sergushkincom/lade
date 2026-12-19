@@ -5,13 +5,19 @@ import { useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 
-export function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
+export function DropZone({
+  onFiles,
+  onSample,
+}: {
+  onFiles: (files: File[]) => void;
+  onSample?: () => void;
+}) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [over, setOver] = useState(false);
 
   return (
     <div
-      className="drop-zone flex items-center gap-3 rounded-2xl border border-dashed px-4 py-4"
+      className="drop-zone flex flex-col gap-3 rounded-2xl border border-dashed px-4 py-4"
       data-over={over ? "true" : "false"}
       onDragEnter={(event) => {
         event.preventDefault();
@@ -33,31 +39,42 @@ export function DropZone({ onFiles }: { onFiles: (files: File[]) => void }) {
         void readDrop(event.dataTransfer).then(onFiles);
       }}
     >
-      <label htmlFor="lade-files" className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-        <span className="drop-zone-icon flex size-11 shrink-0 items-center justify-center rounded-xl bg-card text-primary">
-          <UploadIcon className="size-5" />
-        </span>
-        <span className="min-w-0">
-          <span className="block text-sm font-medium">Drop files or folders</span>
-          <span className="mt-0.5 block text-xs text-muted-foreground">
-            Folders keep their structure. Paste from clipboard works too.
+      <div className="flex items-center gap-3">
+        <label htmlFor="lade-files" className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+          <span className="drop-zone-icon flex size-11 shrink-0 items-center justify-center rounded-xl bg-card text-primary">
+            <UploadIcon className="size-5" />
           </span>
-        </span>
-      </label>
-      <input
-        id="lade-files"
-        ref={inputRef}
-        type="file"
-        multiple
-        className="sr-only"
-        onChange={(event) => {
-          onFiles([...(event.target.files ?? [])]);
-          event.target.value = "";
-        }}
-      />
-      <Button type="button" variant="outline" className="shrink-0 bg-card" onClick={() => inputRef.current?.click()}>
-        Browse
-      </Button>
+          <span className="min-w-0">
+            <span className="block text-sm font-medium">Drop files or folders</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
+              Folders keep their structure. Paste from clipboard works too.
+            </span>
+          </span>
+        </label>
+        <input
+          id="lade-files"
+          ref={inputRef}
+          type="file"
+          multiple
+          className="sr-only"
+          onChange={(event) => {
+            onFiles([...(event.target.files ?? [])]);
+            event.target.value = "";
+          }}
+        />
+        <Button type="button" variant="outline" className="shrink-0 bg-card" onClick={() => inputRef.current?.click()}>
+          Browse
+        </Button>
+      </div>
+      {onSample ? (
+        <button
+          type="button"
+          className="sample-pack -mx-1 inline-flex min-h-11 items-center self-start rounded-md px-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:min-h-8"
+          onClick={onSample}
+        >
+          Try with sample pack
+        </button>
+      ) : null}
     </div>
   );
 }
