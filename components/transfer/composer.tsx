@@ -20,6 +20,7 @@ import { readDraft, readWorkspace, rememberSent, writeDraft } from "@/lib/client
 import { createDemoTransfer, listTransfers, patchTransfer, viewTransfer } from "@/lib/demo/store";
 import { daysLeft, formatBytes, formatClock, formatDay } from "@/lib/transfers/format";
 import { MAX_FILE_BYTES } from "@/lib/transfers/limits";
+import { createSamplePack } from "@/lib/transfers/sample-pack";
 import type { ExpiryId, NotifyMode, PublicTransfer, RegionId } from "@/lib/transfers/types";
 import { cn } from "@/lib/utils";
 
@@ -404,7 +405,7 @@ export function Composer() {
         <DeliveryPanel options={options} onChange={patchOptions} onSubmit={send} disabled={blocked || phase === "uploading"} sending={sending} />
         <div className="order-3 flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
           <div className={cn(files.length > 0 && "hidden lg:block")}>
-            <DropZone onFiles={addFiles} />
+            <DropZone onFiles={addFiles} onSample={files.length === 0 ? () => addFiles(createSamplePack()) : undefined} />
           </div>
           {files.length === 0 ? (
             <p className="text-sm text-muted-foreground lg:hidden">Add files to start a transfer.</p>
