@@ -6,7 +6,13 @@ import { ReceiveScreen } from "@/components/receive/receive-screen";
 
 export default function TransferPage() {
   const token = useHashId();
-  if (token === null) return <p className="px-4 py-10 text-sm text-muted-foreground">Loading transfer</p>;
+  if (token === null) {
+    return (
+      <main id="main" tabIndex={-1} className="px-4 py-10 text-sm text-muted-foreground outline-none">
+        Loading transfer
+      </main>
+    );
+  }
   return <ReceiveScreen token={token} />;
 }
 

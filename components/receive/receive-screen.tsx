@@ -54,12 +54,12 @@ export function ReceiveScreen({ token }: { token: string }) {
   return (
     <div className="min-h-dvh overflow-x-clip bg-background">
       <header className="mx-auto flex w-full max-w-[440px] items-center justify-between px-4 py-4 md:max-w-[720px]">
-        <Link href="/" aria-label="Lade home">
+        <Link href="/" aria-label="Lade home" className="focus-ring rounded-md">
           <Logo />
         </Link>
         <span className="text-sm text-muted-foreground">Secure download</span>
       </header>
-      <main className="mx-auto flex min-h-[calc(100dvh-4.5rem)] w-full max-w-[440px] flex-col px-4 pb-6 md:max-w-[720px]">
+      <main id="main" tabIndex={-1} className="mx-auto flex min-h-[calc(100dvh-4.5rem)] w-full max-w-[440px] flex-col px-4 pb-6 outline-none md:max-w-[720px]">
         {view === null ? <p className="text-sm text-muted-foreground">Loading transfer</p> : null}
         {view && view.state !== "ready" ? <Status state={view} now={now} /> : null}
         {view?.state === "ready" ? (
@@ -205,8 +205,8 @@ function Ready({
           <label htmlFor="receive-password" className="text-sm">
             Password from the sender
           </label>
-          <div className="flex items-center gap-2 rounded-lg border border-primary bg-card px-3">
-            <LockIcon className="size-4 text-primary" />
+          <div className="flex items-center gap-2 rounded-lg border border-primary bg-card px-3 focus-within:ring-3 focus-within:ring-ring">
+            <LockIcon className="size-4 text-primary" aria-hidden="true" />
             <input
               id="receive-password"
               type="password"
@@ -218,7 +218,7 @@ function Ready({
           </div>
         </div>
       ) : null}
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      {error ? <p className="text-sm text-destructive" role="alert">{error}</p> : null}
       <div className="mt-auto pt-8">
         <Button
           type="button"
@@ -321,6 +321,7 @@ function FileThumb({ token, file, password }: { token: string; file: PublicFile;
     // Blob URLs are created in the browser, so the image optimizer cannot fetch them.
     // eslint-disable-next-line @next/next/no-img-element
     return <img src={src} alt="" className="size-10 rounded-lg object-cover" />;
+
   }
   return (
     <span className="flex size-10 items-center justify-center rounded-lg bg-surface-2 text-muted-foreground">

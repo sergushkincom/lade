@@ -68,11 +68,11 @@ export function FileTable({
         <table className="w-full text-sm">
           <thead className="bg-surface-2 text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
             <tr>
-              <th className="px-4 py-2 text-left font-medium">Name</th>
-              <th className="w-16 px-2 py-2 text-left font-medium">Type</th>
-              <th className="w-28 px-2 py-2 text-right font-medium">Size</th>
-              <th className="w-28 px-2 py-2 text-left font-medium">Status</th>
-              <th className="w-16 px-2 py-2">
+              <th scope="col" className="px-4 py-2 text-left font-medium">Name</th>
+              <th scope="col" className="w-16 px-2 py-2 text-left font-medium">Type</th>
+              <th scope="col" className="w-28 px-2 py-2 text-right font-medium">Size</th>
+              <th scope="col" className="w-28 px-2 py-2 text-left font-medium">Status</th>
+              <th scope="col" className="w-16 px-2 py-2">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
@@ -89,7 +89,7 @@ export function FileTable({
                           <FileIcon className="size-4" />
                         </span>
                         <span className="min-w-0">
-                          <button type="button" className="block max-w-full truncate text-left font-medium" onClick={() => onRename(row.id)}>
+                          <button type="button" className="focus-ring block max-w-full truncate rounded-sm text-left font-medium" aria-label={`Rename ${row.name}`} onClick={() => onRename(row.id)}>
                             {row.name}
                           </button>
                           {row.relativePath ? (
@@ -128,7 +128,7 @@ export function FileTable({
           </tbody>
         </table>
         <div className="flex items-center justify-between gap-3 border-t px-3 py-2">
-          <Button type="button" variant="ghost" className="text-primary" onClick={onAdd}>
+          <Button type="button" variant="ghost" className="text-primary-ink" onClick={onAdd}>
             <PlusIcon data-icon="inline-start" />
             Add files
           </Button>
@@ -149,7 +149,7 @@ export function FileTable({
               <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted-foreground">
                 <FileIcon className="size-4" />
               </span>
-              <button type="button" className="min-w-0 flex-1 text-left" onClick={() => onRename(row.id)}>
+              <button type="button" className="focus-ring min-w-0 flex-1 rounded-sm text-left" aria-label={`Rename ${row.name}`} onClick={() => onRename(row.id)}>
                 <span className="block truncate text-sm font-medium">{row.name}</span>
                 <span className="block text-xs text-muted-foreground tabular-nums">{formatBytes(row.size)}</span>
                 {row.error ? <span className="block text-xs text-destructive">{row.error}</span> : null}
@@ -162,7 +162,7 @@ export function FileTable({
         })}
       </ul>
       <div className="pt-1 lg:hidden">
-        <Button type="button" variant="ghost" className="px-0 text-primary" onClick={onAdd}>
+        <Button type="button" variant="ghost" className="px-0 text-primary-ink" onClick={onAdd}>
           <PlusIcon data-icon="inline-start" />
           Add files or a folder
         </Button>

@@ -6,7 +6,13 @@ import { ManageScreen } from "@/components/manage/manage-screen";
 
 export default function ManagePage() {
   const manageToken = useHashId();
-  if (manageToken === null) return <p className="px-4 py-10 text-sm text-muted-foreground">Loading transfer</p>;
+  if (manageToken === null) {
+    return (
+      <main id="main" tabIndex={-1} className="px-4 py-10 text-sm text-muted-foreground outline-none">
+        Loading transfer
+      </main>
+    );
+  }
   return <ManageScreen manageToken={manageToken} />;
 }
 

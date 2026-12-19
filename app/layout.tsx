@@ -42,6 +42,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full">
+        <a href="#main" className="skip-link">
+          Skip to content
+        </a>
         <ThemeProvider>
           <TooltipProvider>
             {children}

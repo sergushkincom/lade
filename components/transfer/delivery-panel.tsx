@@ -99,7 +99,8 @@ export function DeliveryPanel({
               <h2 className="text-sm font-semibold">Delivery</h2>
               <button
                 type="button"
-                className="text-sm text-muted-foreground"
+                className="focus-ring rounded-sm text-sm text-muted-foreground"
+                aria-label={options.delivery === "email" ? "Switch to link delivery" : "Switch to email delivery"}
                 onClick={() => onChange({ delivery: options.delivery === "email" ? "link" : "email" })}
               >
                 {options.delivery === "email" ? "Email" : "Link"}
@@ -260,7 +261,8 @@ function OptionRows({
       <Row label="Notify me" className={divided ? "hidden px-4 lg:flex lg:px-0" : undefined}>
         <button
           type="button"
-          className="text-sm"
+          className="focus-ring rounded-sm text-sm"
+          aria-label={`Notify me: ${notifyLabel[options.notify]}`}
           onClick={() => {
             const order: NotifyMode[] = ["first", "each", "off"];
             const next = order[(order.indexOf(options.notify) + 1) % order.length];
@@ -311,12 +313,13 @@ function RecipientInput({
   const extra = recipients.length - shown.length;
 
   return (
-    <div className="flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-input px-2 py-1">
+    <div className="flex min-h-8 flex-wrap items-center gap-1 rounded-lg border border-input px-2 py-1 focus-within:border-ring focus-within:ring-3 focus-within:ring-ring">
       {shown.map((email) => (
         <button
           key={email}
           type="button"
-          className="max-w-full truncate rounded-md bg-surface-2 px-1.5 py-0.5 text-xs"
+          className="focus-ring max-w-full truncate rounded-md bg-surface-2 px-1.5 py-0.5 text-xs"
+          aria-label={`Remove ${email}`}
           onClick={() => onChange(recipients.filter((item) => item !== email))}
         >
           {email}

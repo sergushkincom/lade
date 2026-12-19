@@ -95,14 +95,14 @@ export function AppShell({
         <div className="flex min-h-0 min-w-0 flex-1">
         <aside className="hidden min-h-0 w-[248px] shrink-0 flex-col border-r border-sidebar-border bg-sidebar lg:flex">
           <div className="flex h-16 items-center px-5">
-            <Link href="/" aria-label="Lade home">
+            <Link href="/" aria-label="Lade home" className="focus-ring rounded-md">
               <Logo />
             </Link>
           </div>
           <div className="px-3">
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" className="h-10 w-full justify-start gap-2 px-2 font-normal">
+                <Button variant="outline" className="h-10 w-full justify-start gap-2 px-2 font-normal" aria-label={`Workspace ${workspace}`}>
                   <Avatar className="size-6">
                     <AvatarFallback className="bg-foreground text-[11px] text-background">
                       {workspace.slice(0, 1).toUpperCase()}
@@ -142,7 +142,7 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-foreground",
+                    "focus-ring flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-foreground",
                     active ? "bg-sidebar-accent font-medium" : "hover:bg-sidebar-accent/70",
                   )}
                   aria-current={active ? "page" : undefined}
@@ -159,7 +159,15 @@ export function AppShell({
           <div className="mt-auto p-3">
             <div className="rounded-xl bg-surface-2 px-3 py-3">
               <p className="text-xs font-medium">Storage</p>
-              <div className="mt-2 h-1 overflow-hidden rounded-full bg-track">
+              <div
+                className="mt-2 h-1 overflow-hidden rounded-full bg-track"
+                role="meter"
+                aria-label="Storage used"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={Math.round(ratio * 100)}
+                aria-valuetext={`${formatBytes(used)} of 1000 GB`}
+              >
                 <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, ratio * 100)}%` }} />
               </div>
               <p className="mt-2 text-xs text-muted-foreground tabular-nums">
@@ -176,7 +184,7 @@ export function AppShell({
               bareOnMobile ? "hidden lg:flex" : "flex",
             )}
           >
-            <Link href="/" className="lg:hidden" aria-label="Lade home">
+            <Link href="/" className="focus-ring rounded-md lg:hidden" aria-label="Lade home">
               <Logo />
             </Link>
             <p className="hidden text-sm text-muted-foreground lg:block">
@@ -199,7 +207,9 @@ export function AppShell({
                   aria-label="Search transfers"
                   className="h-9 rounded-full pr-12 pl-8"
                 />
-                <Kbd className="absolute top-1/2 right-2 -translate-y-1/2">HK</Kbd>
+                <Kbd className="absolute top-1/2 right-2 -translate-y-1/2" aria-hidden="true">
+                  /
+                </Kbd>
               </div>
               <ThemeToggle />
             </div>
@@ -207,7 +217,9 @@ export function AppShell({
               <ThemeToggle />
             </div>
           </header>
-          <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+          <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
+            {children}
+          </main>
         </div>
         </div>
         <SiteFooter />
