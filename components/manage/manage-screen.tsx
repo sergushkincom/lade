@@ -39,20 +39,26 @@ export function ManageScreen({ manageToken }: { manageToken: string }) {
 
   if (missing) {
     return (
-      <div className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-3 px-4">
+      <main id="main" tabIndex={-1} className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-3 px-4 outline-none">
         <h1 className="text-2xl font-semibold">This link does not exist</h1>
         <p className="text-sm text-muted-foreground">The sender link may have been opened on another browser.</p>
         <Button variant="outline" className="w-fit" asChild>
           <Link href="/">New transfer</Link>
         </Button>
-      </div>
+      </main>
     );
   }
 
-  if (!transfer) return <p className="px-4 py-10 text-sm text-muted-foreground">Loading transfer</p>;
+  if (!transfer) {
+    return (
+      <main id="main" tabIndex={-1} className="px-4 py-10 text-sm text-muted-foreground outline-none">
+        Loading transfer
+      </main>
+    );
+  }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-6">
+    <main id="main" tabIndex={-1} className="mx-auto w-full max-w-xl px-4 py-6 outline-none">
       {replacing ? <p className="mb-3 text-sm text-muted-foreground">Replacing the file. The public link stays the same.</p> : null}
       <LinkReady
         transfer={transfer}
@@ -98,6 +104,6 @@ export function ManageScreen({ manageToken }: { manageToken: string }) {
           }
         }}
       />
-    </div>
+    </main>
   );
 }

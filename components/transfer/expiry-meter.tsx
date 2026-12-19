@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 const toneLabel: Record<ExpiryLeft["tone"], string> = {
   open: "text-muted-foreground",
-  last: "font-medium text-primary",
+  last: "font-medium text-primary-ink",
   expired: "font-medium text-foreground",
 };
 

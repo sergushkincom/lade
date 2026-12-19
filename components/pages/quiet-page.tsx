@@ -10,7 +10,7 @@ export function QuietPage({ title, body }: { title: string; body: string }) {
       <div className="mx-auto flex w-full max-w-lg flex-col px-4 py-10">
         <Empty className="border">
           <EmptyHeader>
-            <EmptyTitle>{title}</EmptyTitle>
+            <EmptyTitle as="h1">{title}</EmptyTitle>
             <EmptyDescription>{body}</EmptyDescription>
           </EmptyHeader>
           <Button variant="outline" asChild>

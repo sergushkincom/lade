@@ -73,11 +73,11 @@ export function VideoPreview({ src, name }: { src: string; name: string }) {
       />
       <button
         type="button"
-        className="preview-poster absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface-2 px-4 text-foreground"
+        className="preview-poster focus-ring absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface-2 px-4 text-foreground"
         onClick={playFromPoster}
         aria-label={`Play ${name}`}
       >
-        <span className="flex size-11 items-center justify-center rounded-full bg-primary text-primary-foreground">
+        <span className="flex size-11 items-center justify-center rounded-full bg-primary-solid text-primary-foreground">
           <PlayIcon className="size-5" />
         </span>
         <span className="max-w-full truncate text-xs text-muted-foreground">{name}</span>

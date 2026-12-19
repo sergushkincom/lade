@@ -17,7 +17,7 @@ export function DropZone({
 
   return (
     <div
-      className="drop-zone flex flex-col gap-3 rounded-2xl border border-dashed px-4 py-4"
+      className="drop-zone flex flex-col gap-3 rounded-2xl border border-dashed px-4 py-4 focus-within:ring-3 focus-within:ring-ring"
       data-over={over ? "true" : "false"}
       onDragEnter={(event) => {
         event.preventDefault();
@@ -42,7 +42,7 @@ export function DropZone({
       <div className="flex items-center gap-3">
         <label htmlFor="lade-files" className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
           <span className="drop-zone-icon flex size-11 shrink-0 items-center justify-center rounded-xl bg-card text-primary">
-            <UploadIcon className="size-5" />
+            <UploadIcon className="size-5" aria-hidden="true" />
           </span>
           <span className="min-w-0">
             <span className="block text-sm font-medium">Drop files or folders</span>
@@ -57,6 +57,7 @@ export function DropZone({
           type="file"
           multiple
           className="sr-only"
+          aria-label="Choose files or folders"
           onChange={(event) => {
             onFiles([...(event.target.files ?? [])]);
             event.target.value = "";
@@ -69,7 +70,7 @@ export function DropZone({
       {onSample ? (
         <button
           type="button"
-          className="sample-pack -mx-1 inline-flex min-h-11 items-center self-start rounded-md px-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none lg:min-h-8"
+          className="sample-pack -mx-1 inline-flex min-h-11 items-center self-start rounded-md px-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none lg:min-h-8"
           onClick={onSample}
         >
           Try with sample pack

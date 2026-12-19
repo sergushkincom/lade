@@ -389,7 +389,7 @@ export function Composer() {
       </div>
       <p className="text-xs text-muted-foreground lg:hidden">Demo. Files never leave this browser.</p>
       {phase === "uploading" ? (
-        <button type="button" className="rounded-xl border bg-card px-3 py-2 text-left text-sm" onClick={() => setShowProgress(true)}>
+        <button type="button" className="focus-ring rounded-xl border bg-card px-3 py-2 text-left text-sm" onClick={() => setShowProgress(true)}>
           <span className="font-medium">{failed ? "Upload failed" : paused ? "Upload paused" : "Uploading"}</span>
           <span className="mt-1 block text-xs text-muted-foreground">Open progress</span>
         </button>
@@ -438,11 +438,13 @@ export function Composer() {
           Create link
         </Button>
       </div>
-      <input ref={addRef} type="file" multiple className="sr-only" onChange={(event) => { addFiles([...(event.target.files ?? [])]); event.target.value = ""; }} />
-      <input ref={folderRef} type="file" multiple className="sr-only" onChange={(event) => { addFiles([...(event.target.files ?? [])]); event.target.value = ""; }} />
+      <input ref={addRef} type="file" multiple tabIndex={-1} aria-label="Add files" className="sr-only" onChange={(event) => { addFiles([...(event.target.files ?? [])]); event.target.value = ""; }} />
+      <input ref={folderRef} type="file" multiple tabIndex={-1} aria-label="Add a folder" className="sr-only" onChange={(event) => { addFiles([...(event.target.files ?? [])]); event.target.value = ""; }} />
       <input
         ref={replaceRef}
         type="file"
+        tabIndex={-1}
+        aria-label="Replace file"
         className="sr-only"
         onChange={(event) => {
           const file = event.target.files?.[0];
@@ -461,6 +463,17 @@ export function Composer() {
       />
       <Dialog open={rename !== null} onOpenChange={(open) => { if (!open) setRename(null); }}>
         <DialogContent>
+          <form
+            className="grid gap-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!rename) return;
+              const name = rename.name.trim();
+              if (!name) return;
+              setFiles((current) => revalidate(current.map((file) => (file.id === rename.id ? { ...file, name } : file)), maxBytes));
+              setRename(null);
+            }}
+          >
           <DialogHeader>
             <DialogTitle>Rename file</DialogTitle>
             <DialogDescription>The name on the link changes. The file itself stays the same.</DialogDescription>
@@ -483,19 +496,11 @@ export function Composer() {
             >
               Replace
             </Button>
-            <Button
-              type="button"
-              onClick={() => {
-                if (!rename) return;
-                const name = rename.name.trim();
-                if (!name) return;
-                setFiles((current) => revalidate(current.map((file) => (file.id === rename.id ? { ...file, name } : file)), maxBytes));
-                setRename(null);
-              }}
-            >
+            <Button type="submit">
               Save name
             </Button>
           </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
     </div>
@@ -511,7 +516,7 @@ function RecentList({ transfers, query, now }: { transfers: PublicTransfer[]; qu
     <section className="hidden rounded-2xl border bg-card lg:block">
       <div className="flex items-center justify-between px-4 py-3">
         <h2 className="text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Recent</h2>
-        <a href="/transfers" className="text-xs font-medium text-primary">
+        <a href="/transfers" className="focus-ring rounded-sm text-xs font-medium text-primary-ink">
           View all
         </a>
       </div>
@@ -521,7 +526,7 @@ function RecentList({ transfers, query, now }: { transfers: PublicTransfer[]; qu
         <ul>
           {filtered.slice(0, 5).map((transfer) => (
             <li key={transfer.token} className="flex items-center justify-between gap-3 border-t px-4 py-3 text-sm">
-              <a href={`/t#${transfer.token}`} className="min-w-0 truncate font-medium">
+              <a href={`/t#${transfer.token}`} className="focus-ring min-w-0 truncate rounded-sm font-medium">
                 {transfer.title}
               </a>
               <span className="shrink-0 text-xs text-muted-foreground">{recentMeta(transfer, now)}</span>

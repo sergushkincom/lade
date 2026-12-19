@@ -79,7 +79,7 @@ export function LinkReady({
         </Button>
       </div>
       <div className="mt-4 flex flex-col items-center text-center">
-        <span className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground">
+        <span className="flex size-12 items-center justify-center rounded-full bg-primary-solid text-primary-foreground">
           <CheckIcon className="size-6" />
         </span>
         <h1 className="mt-4 text-2xl font-semibold tracking-tight">Link ready</h1>
@@ -90,13 +90,18 @@ export function LinkReady({
       </div>
       <div className="mt-5 flex justify-center rounded-2xl border bg-white p-4">
         {svg ? (
-          <div className="size-[220px] [&_svg]:size-full" dangerouslySetInnerHTML={{ __html: svg }} />
+          <div
+            className="size-[220px] [&_svg]:size-full"
+            role="img"
+            aria-label={`QR code for ${transfer.title}`}
+            dangerouslySetInnerHTML={{ __html: svg }}
+          />
         ) : (
-          <div className="size-[220px]" />
+          <div className="size-[220px]" aria-hidden="true" />
         )}
       </div>
       <div className="mt-3 flex items-center gap-2">
-        <a href={href} className="min-w-0 flex-1 truncate rounded-lg border bg-card px-3 py-2 font-mono text-xs">
+        <a href={href} className="focus-ring min-w-0 flex-1 truncate rounded-lg border bg-card px-3 py-2 font-mono text-xs">
           {href.replace(/^https?:\/\//, "")}
         </a>
         <Button type="button" className="relative z-30" onClick={copy}>
@@ -117,16 +122,17 @@ export function LinkReady({
         <p className="mt-3 text-xs text-muted-foreground">Email is not connected yet. Copy the link and send it yourself.</p>
       ) : null}
       <details className="mt-4">
-        <summary className="cursor-pointer text-xs font-medium text-muted-foreground">Replace a file</summary>
+        <summary className="focus-ring cursor-pointer rounded-sm text-xs font-medium text-muted-foreground">Replace a file</summary>
         <ul className="mt-2 flex flex-col gap-2">
           {transfer.files.map((file) => (
             <li key={file.id} className="flex items-center justify-between gap-3 text-sm">
               <span className="truncate">{file.name}</span>
-              <label className="shrink-0 cursor-pointer text-xs font-medium text-primary">
+              <label className="shrink-0 cursor-pointer rounded-sm text-xs font-medium text-primary-ink focus-within:shadow-[0_0_0_2px_var(--background),0_0_0_4px_var(--ring)]">
                 Replace
                 <input
                   type="file"
                   className="sr-only"
+                  aria-label={`Replace ${file.name}`}
                   onChange={(event) => {
                     const next = event.target.files?.[0];
                     if (next) onReplace(file.id, next);

@@ -2,7 +2,7 @@
 
 import { ArrowLeftRightIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useShellQuery } from "@/components/shell/app-shell";
@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 type Tone = "ready" | "muted" | "warn" | "bad";
 
 const toneClass: Record<Tone, string> = {
-  ready: "bg-accent-soft text-primary",
+  ready: "bg-accent-soft text-primary-ink",
   muted: "bg-surface-2 text-muted-foreground",
   warn: "bg-surface-2 text-foreground",
   bad: "bg-destructive/10 text-destructive",
@@ -46,6 +46,7 @@ export function SentList() {
   const [managed, setManaged] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
   const [revoke, setRevoke] = useState<PublicTransfer | null>(null);
+  const revokeFocus = useRef<HTMLElement | null>(null);
 
   function load() {
     try {
@@ -162,12 +163,12 @@ export function SentList() {
             <table className="w-full text-sm">
               <thead className="bg-surface-2 text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
                 <tr>
-                  <th className="px-4 py-2 text-left font-medium">Title</th>
-                  <th className="px-2 py-2 text-left font-medium">Recipients</th>
-                  <th className="w-40 px-2 py-2 text-left font-medium">Expires</th>
-                  <th className="w-28 px-2 py-2 text-right font-medium">Downloads</th>
-                  <th className="w-28 px-2 py-2 text-left font-medium">Status</th>
-                  <th className="w-44 px-4 py-2 text-right font-medium">
+                  <th scope="col" className="px-4 py-2 text-left font-medium">Title</th>
+                  <th scope="col" className="px-2 py-2 text-left font-medium">Recipients</th>
+                  <th scope="col" className="w-40 px-2 py-2 text-left font-medium">Expires</th>
+                  <th scope="col" className="w-28 px-2 py-2 text-right font-medium">Downloads</th>
+                  <th scope="col" className="w-28 px-2 py-2 text-left font-medium">Status</th>
+                  <th scope="col" className="w-44 px-4 py-2 text-right font-medium">
                     <span className="sr-only">Actions</span>
                   </th>
                 </tr>
@@ -176,7 +177,7 @@ export function SentList() {
                 {visible.map((transfer) => (
                   <tr key={transfer.token} className="border-t border-border">
                     <td className="px-4 py-3 font-medium">
-                      <Link href={hrefFor(transfer)} className="block max-w-xs truncate hover:text-primary">
+                      <Link href={hrefFor(transfer)} className="focus-ring block max-w-xs truncate rounded-sm hover:text-primary-ink">
                         {transfer.title}
                       </Link>
                     </td>
@@ -204,7 +205,10 @@ export function SentList() {
                         busy={busy === transfer.token}
                         canManage={managed.has(transfer.token)}
                         onExtend={(expiry) => void extend(transfer, expiry)}
-                        onRevoke={() => setRevoke(transfer)}
+                        onRevoke={() => {
+                          revokeFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+                          setRevoke(transfer);
+                        }}
                       />
                     </td>
                   </tr>
@@ -217,7 +221,7 @@ export function SentList() {
               <li key={transfer.token} className="rounded-2xl border bg-card p-4">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <Link href={hrefFor(transfer)} className="block truncate font-medium">
+                    <Link href={hrefFor(transfer)} className="focus-ring block truncate rounded-sm font-medium">
                       {transfer.title}
                     </Link>
                     <p className="mt-1 truncate text-sm text-muted-foreground" title={transfer.recipients.join(", ")}>
@@ -250,7 +254,10 @@ export function SentList() {
                     busy={busy === transfer.token}
                     canManage={managed.has(transfer.token)}
                     onExtend={(expiry) => void extend(transfer, expiry)}
-                    onRevoke={() => setRevoke(transfer)}
+                    onRevoke={() => {
+                      revokeFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+                      setRevoke(transfer);
+                    }}
                   />
                 </div>
               </li>
@@ -260,7 +267,12 @@ export function SentList() {
       ) : null}
 
       <Dialog open={revoke !== null} onOpenChange={(open) => { if (!open) setRevoke(null); }}>
-        <DialogContent>
+        <DialogContent
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            revokeFocus.current?.focus();
+          }}
+        >
           <DialogHeader>
             <DialogTitle>Revoke this link?</DialogTitle>
             <DialogDescription>
