@@ -66,6 +66,7 @@ export function FileThumb({
 
   const frame = cn(
     "flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-2 text-muted-foreground",
+    kind === "pdf" && "border border-border bg-white",
     className,
   );
 
@@ -77,7 +78,7 @@ export function FileThumb({
         <img
           src={src}
           alt=""
-          className="size-full object-cover"
+          className={cn("size-full", kind === "pdf" ? "object-cover object-top" : "object-cover")}
           onError={() => setThumb({ file, src: null, failed: true })}
         />
       </span>
