@@ -21,7 +21,7 @@ Lade is an open-source file transfer app. Read `docs/PROJECT.md` before adding s
 
 ## Hosting
 
-Cloudflare Pages at https://lade-3ev.pages.dev, static demo, no backend. The old Vercel project and its stores can be deleted after launch.
+Cloudflare Pages at https://lade.sergushkin.dev, static demo, no backend. The old Vercel project and its stores can be deleted after launch.
 - UI: Geist and Geist Mono, Lucide, the tokens in `app/globals.css`, radii 6 / 10 / 16, 4px spacing. Light and dark. No Motion library. Plain CSS transitions are fine.
 - Match the existing screens: desktop shell, mobile send, progress, link ready, download. Do not restyle it into a generic dashboard.
 

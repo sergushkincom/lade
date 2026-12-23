@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const siteUrl = "https://lade-3ev.pages.dev";
+const siteUrl = "https://lade.sergushkin.dev";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
