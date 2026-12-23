@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { isAbort, uploadTransferFile } from "@/lib/client/upload";
 import { readDraft, readWorkspace, rememberSent, writeDraft } from "@/lib/client/session";
 import { createDemoTransfer, listTransfers, patchTransfer, viewTransfer } from "@/lib/demo/store";
+import { submitLabel } from "@/lib/transfers/delivery";
 import { daysLeft, formatBytes, formatClock, formatDay } from "@/lib/transfers/format";
 import { MAX_FILE_BYTES } from "@/lib/transfers/limits";
 import { createSamplePack } from "@/lib/transfers/sample-pack";
@@ -402,8 +403,7 @@ export function Composer() {
         <p className="text-xs text-muted-foreground">{savedAt ? `Draft saved ${formatClock(savedAt)}` : "Draft"}</p>
       </div>
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_332px] lg:items-stretch lg:gap-5">
-        <DeliveryPanel options={options} onChange={patchOptions} onSubmit={send} disabled={blocked || phase === "uploading"} sending={sending} />
-        <div className="order-3 flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
+        <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
           <div className={cn(files.length > 0 && "hidden lg:block")}>
             <DropZone onFiles={addFiles} onSample={files.length === 0 ? () => addFiles(createSamplePack()) : undefined} />
           </div>
@@ -426,6 +426,7 @@ export function Composer() {
           )}
           <RecentList transfers={recent} query={query} now={now} />
         </div>
+        <DeliveryPanel options={options} onChange={patchOptions} onSubmit={send} disabled={blocked || phase === "uploading"} sending={sending} />
       </div>
       <div className="fixed inset-x-0 bottom-8 z-30 border-t bg-background px-4 py-3 lg:hidden">
         <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground tabular-nums">
@@ -435,7 +436,7 @@ export function Composer() {
           </span>
         </div>
         <Button type="button" className="relative z-30 h-11 w-full" disabled={blocked || phase === "uploading"} onClick={send}>
-          Create link
+          {submitLabel(options.delivery)}
         </Button>
       </div>
       <input ref={addRef} type="file" multiple tabIndex={-1} aria-label="Add files" className="sr-only" onChange={(event) => { addFiles([...(event.target.files ?? [])]); event.target.value = ""; }} />

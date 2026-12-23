@@ -67,7 +67,7 @@ export function DeliveryPanel({
       }}
     >
       {part === "all" ? (
-        <div className="order-2 flex flex-col lg:order-none">
+        <div className="flex flex-col">
           <h2 className="hidden text-sm font-semibold lg:block">Delivery</h2>
           <ToggleGroup
             type="single"
@@ -92,7 +92,7 @@ export function DeliveryPanel({
       ) : null}
       {part !== "all" && showEmail ? <EmailFields options={options} onChange={onChange} bare={part === "email"} /> : null}
       {showOptions ? (
-        <div className={cn(part === "all" && "order-4 flex flex-col lg:order-none lg:flex-1")}>
+        <div className={cn(part === "all" && "flex flex-col lg:flex-1")}>
           <p className="mt-4 mb-2 text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase lg:hidden">Delivery</p>
           <div className={cn(part === "all" && "rounded-2xl border bg-card lg:rounded-none lg:border-0 lg:bg-transparent")}>
             <div className="flex items-center justify-between px-4 pt-3 lg:hidden">
