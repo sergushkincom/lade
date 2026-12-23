@@ -567,6 +567,7 @@ function toRow(file: LocalFile): FileRow {
     size: file.file.size,
     status: file.status,
     error: file.error,
+    file: file.file,
   };
 }
 
