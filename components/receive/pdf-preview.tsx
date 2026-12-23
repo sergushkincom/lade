@@ -6,7 +6,15 @@ import { PDF_PREVIEW_PAGES } from "@/lib/transfers/preview";
 
 const OPEN_ERROR = "This preview cannot open. You can still download the file.";
 
-export function PdfPreview({ data, name }: { data: Uint8Array; name: string }) {
+export function PdfPreview({
+  data,
+  name,
+  unavailable = OPEN_ERROR,
+}: {
+  data: Uint8Array;
+  name: string;
+  unavailable?: string;
+}) {
   const hostRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -83,7 +91,7 @@ export function PdfPreview({ data, name }: { data: Uint8Array; name: string }) {
       } catch (caught) {
         if (cancelled || current !== generation) return;
         if (caught instanceof Error && caught.name === "RenderingCancelledException") return;
-        setError(OPEN_ERROR);
+        setError(unavailable);
       }
     }
 
@@ -101,7 +109,7 @@ export function PdfPreview({ data, name }: { data: Uint8Array; name: string }) {
       observer.disconnect();
       void task?.destroy().catch(() => undefined);
     };
-  }, [data, name]);
+  }, [data, name, unavailable]);
 
   if (error) {
     return <p className="px-3 py-4 text-sm text-muted-foreground">{error}</p>;

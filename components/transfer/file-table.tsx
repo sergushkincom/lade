@@ -1,9 +1,11 @@
 "use client";
 
-import { FileIcon, PlusIcon, XIcon } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { PencilIcon, PlusIcon, XIcon } from "lucide-react";
+import { useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from "react";
 
 import { CountedBytes } from "@/components/transfer/counted-bytes";
+import { FilePreviewDrawer } from "@/components/transfer/file-preview-drawer";
+import { FileThumb } from "@/components/transfer/file-thumb";
 import { Button } from "@/components/ui/button";
 import { formatBytes } from "@/lib/transfers/format";
 import { cn } from "@/lib/utils";
@@ -31,6 +33,7 @@ export type FileRow = {
   size: number;
   status: RowStatus;
   error: string | null;
+  file: File;
 };
 
 const labels: Record<RowStatus, string> = {
@@ -61,6 +64,8 @@ export function FileTable({
 }) {
   const total = rows.reduce((sum, row) => sum + Math.max(0, row.size), 0);
   const entering = useEnteringRows(rows.map((row) => row.id));
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const openId = previewId && rows.some((row) => row.id === previewId) ? previewId : null;
 
   return (
     <div>
@@ -72,7 +77,7 @@ export function FileTable({
               <th scope="col" className="w-16 px-2 py-2 text-left font-medium">Type</th>
               <th scope="col" className="w-28 px-2 py-2 text-right font-medium">Size</th>
               <th scope="col" className="w-28 px-2 py-2 text-left font-medium">Status</th>
-              <th scope="col" className="w-16 px-2 py-2">
+              <th scope="col" className="w-24 px-2 py-2">
                 <span className="sr-only">Actions</span>
               </th>
             </tr>
@@ -81,17 +86,21 @@ export function FileTable({
             {rows.map((row) => {
               const motion = enterMotion(entering.get(row.id));
               return (
-                <tr key={row.id} className="border-t border-border">
+                <tr
+                  key={row.id}
+                  data-file-row={row.id}
+                  tabIndex={0}
+                  aria-label={`Preview ${row.name}`}
+                  className="file-row focus-ring cursor-pointer border-t border-border"
+                  onClick={() => setPreviewId(row.id)}
+                  onKeyDown={(event) => openFromKeyboard(event, () => setPreviewId(row.id))}
+                >
                   <td className="px-4 py-2.5">
                     <div className={cn("min-w-0", motion.className)} style={motion.style}>
                       <div className="flex min-w-0 items-center gap-3">
-                        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted-foreground">
-                          <FileIcon className="size-4" />
-                        </span>
+                        <FileThumb file={row.file} name={row.name} />
                         <span className="min-w-0">
-                          <button type="button" className="focus-ring block max-w-full truncate rounded-sm text-left font-medium" aria-label={`Rename ${row.name}`} onClick={() => onRename(row.id)}>
-                            {row.name}
-                          </button>
+                          <span className="block max-w-full truncate font-medium">{row.name}</span>
                           {row.relativePath ? (
                             <span className="block truncate text-xs text-muted-foreground">{row.relativePath}</span>
                           ) : null}
@@ -116,8 +125,29 @@ export function FileTable({
                     </div>
                   </td>
                   <td className="px-2 py-2.5">
-                    <div className={cn("flex justify-end", motion.className)} style={motion.style}>
-                      <Button type="button" variant="ghost" size="icon-sm" aria-label={`Remove ${row.name}`} onClick={() => onRemove(row.id)}>
+                    <div className={cn("flex justify-end gap-0.5", motion.className)} style={motion.style}>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Rename ${row.name}`}
+                        onClick={(event) => {
+                          stopRow(event);
+                          onRename(row.id);
+                        }}
+                      >
+                        <PencilIcon />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Remove ${row.name}`}
+                        onClick={(event) => {
+                          stopRow(event);
+                          onRemove(row.id);
+                        }}
+                      >
                         <XIcon />
                       </Button>
                     </div>
@@ -143,18 +173,42 @@ export function FileTable({
           return (
             <li
               key={row.id}
-              className={cn("flex items-center gap-3 rounded-xl border bg-card px-3 py-2.5", motion.className)}
+              data-file-row={row.id}
+              tabIndex={0}
+              aria-label={`Preview ${row.name}`}
+              className={cn("file-row focus-ring flex cursor-pointer items-center gap-3 rounded-xl border bg-card px-3 py-2.5", motion.className)}
               style={motion.style}
+              onClick={() => setPreviewId(row.id)}
+              onKeyDown={(event) => openFromKeyboard(event, () => setPreviewId(row.id))}
             >
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-2 text-muted-foreground">
-                <FileIcon className="size-4" />
-              </span>
-              <button type="button" className="focus-ring min-w-0 flex-1 rounded-sm text-left" aria-label={`Rename ${row.name}`} onClick={() => onRename(row.id)}>
+              <FileThumb file={row.file} name={row.name} className="size-10" />
+              <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium">{row.name}</span>
                 <span className="block text-xs text-muted-foreground tabular-nums">{formatBytes(row.size)}</span>
                 {row.error ? <span className="block text-xs text-destructive">{row.error}</span> : null}
-              </button>
-              <Button type="button" variant="ghost" size="icon" aria-label={`Remove ${row.name}`} onClick={() => onRemove(row.id)}>
+              </span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`Rename ${row.name}`}
+                onClick={(event) => {
+                  stopRow(event);
+                  onRename(row.id);
+                }}
+              >
+                <PencilIcon />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={`Remove ${row.name}`}
+                onClick={(event) => {
+                  stopRow(event);
+                  onRemove(row.id);
+                }}
+              >
                 <XIcon />
               </Button>
             </li>
@@ -170,8 +224,24 @@ export function FileTable({
           Add a folder
         </button>
       </div>
+      <FilePreviewDrawer
+        files={rows.map((row) => ({ id: row.id, name: row.name, size: row.size, file: row.file }))}
+        openId={openId}
+        onOpenId={setPreviewId}
+      />
     </div>
   );
+}
+
+function stopRow(event: MouseEvent<HTMLButtonElement>) {
+  event.stopPropagation();
+}
+
+function openFromKeyboard(event: KeyboardEvent<HTMLElement>, open: () => void) {
+  if (event.key !== "Enter" && event.key !== " ") return;
+  if (event.target !== event.currentTarget) return;
+  event.preventDefault();
+  open();
 }
 
 function useEnteringRows(ids: string[]) {
@@ -225,4 +295,3 @@ function StatusLabel({ status }: { status: RowStatus }) {
     </span>
   );
 }
-
