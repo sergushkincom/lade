@@ -13,6 +13,7 @@ Teams that move heavy work between themselves and a client. Design, production, 
 ## Done
 
 - Compose a transfer: drop zone, file picker, folders, paste, rename, remove, replace.
+- On a phone the files come first, then the letter and the delivery options. The button at the bottom follows the delivery: "Send transfer" for Email, "Create link" for Link.
 - Expiry, password, and download limit are checked in the browser. End-to-end encryption and email alerts are switches that are stored, not features that run.
 - Upload with progress, pause, and retry. The progress is simulated. Files stay in this browser.
 - Link screen with copy, share, and a QR code.
