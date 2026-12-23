@@ -1,5 +1,7 @@
 # Lade file transfer
 
+https://lade.sergushkin.dev
+
 Open-source file transfer for teams that ship heavy work.
 
 [DENYS: a sentence or two in your own words about why this exists.]
@@ -31,7 +33,7 @@ Files stay in the browser. Add files, send, open the link, download. Nothing is 
 
 Cloudflare Pages, static demo, no backend. Build with `npm run build`. Publish the `out` directory.
 
-The site is https://lade-3ev.pages.dev. The old Vercel project and its stores can be deleted after launch.
+The site is https://lade.sergushkin.dev. The old Vercel project and its stores can be deleted after launch.
 
 ## License
 
