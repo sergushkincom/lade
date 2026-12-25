@@ -8,8 +8,6 @@ A quiet B2B file transfer: collect files, fix the list, upload with progress, ha
 
 Teams that move heavy work between themselves and a client. Design, production, legal. People who do not want an account just to send a folder.
 
-[DENYS: who you actually have in mind.]
-
 ## Done
 
 - Compose a transfer: drop zone, file picker, folders, paste, rename, remove, replace.
