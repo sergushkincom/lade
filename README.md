@@ -4,8 +4,6 @@ https://lade.sergushkin.dev
 
 Open-source file transfer for teams that ship heavy work.
 
-[DENYS: a sentence or two in your own words about why this exists.]
-
 You collect files, set how long the link lives, and send a link. The other person downloads from that link. No account.
 
 ## Screens
