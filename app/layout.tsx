@@ -23,7 +23,7 @@ const siteUrl = "https://lade.sergushkin.dev";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Lade",
+  title: { default: "Lade", template: "%s · Lade" },
   description: "File transfer for teams that ship heavy work.",
   alternates: { canonical: "/" },
   openGraph: {
