@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
+
 import { QuietPage } from "@/components/pages/quiet-page";
+
+export const metadata: Metadata = { title: "Inbox" };
 
 export default function InboxPage() {
   return (

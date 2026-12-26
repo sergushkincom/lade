@@ -1,4 +1,8 @@
+import type { Metadata } from "next";
+
 import { QuietPage } from "@/components/pages/quiet-page";
+
+export const metadata: Metadata = { title: "File requests" };
 
 export default function RequestsPage() {
   return (

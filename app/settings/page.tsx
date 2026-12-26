@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
+
 import { AppShell } from "@/components/shell/app-shell";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { formatBytes } from "@/lib/transfers/format";
 import { MAX_FILE_BYTES } from "@/lib/transfers/limits";
+
+export const metadata: Metadata = { title: "Settings" };
 
 export default function SettingsPage() {
   return (
