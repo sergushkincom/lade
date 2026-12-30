@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { Logo } from "@/components/brand/logo";
 import { ARCHIVE_KEY, DownloadAllBar, ProgressRing, useDownloadProgress, type Prepared } from "@/components/receive/download-feedback";
+import { FileDeck } from "@/components/receive/file-deck";
 import { FilePreview } from "@/components/receive/file-preview";
 import { ExpiryMeter } from "@/components/transfer/expiry-meter";
 import { Button } from "@/components/ui/button";
@@ -84,6 +85,7 @@ function Ready({
   const total = transfer.files.reduce((sum, file) => sum + file.size, 0);
   const letter = transfer.senderName.slice(0, 1).toUpperCase();
   const [openId, setOpenId] = useState<string | null>(null);
+  const [deckId, setDeckId] = useState<string | null>(transfer.files[0]?.id ?? null);
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const progress = useDownloadProgress();
@@ -146,6 +148,13 @@ function Ready({
           End-to-end encrypted
         </span>
       ) : null}
+      <FileDeck
+        token={transfer.token}
+        files={transfer.files}
+        passwordRequired={transfer.passwordRequired}
+        currentId={deckId}
+        onCurrentChange={setDeckId}
+      />
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {progress.status}
       </p>
@@ -155,7 +164,10 @@ function Ready({
           const canPreview = kind === "pdf" || kind === "video";
           const open = openId === file.id;
           return (
-            <li key={file.id} className="min-w-0 rounded-xl border bg-card">
+            <li
+              key={file.id}
+              className={deckId === file.id ? "min-w-0 rounded-xl border border-foreground/15 bg-card" : "min-w-0 rounded-xl border bg-card"}
+            >
               <div className="flex min-w-0 items-center gap-3 px-3 py-2.5">
                 <FileThumb token={transfer.token} file={file} password={password} />
                 <span className="min-w-0 flex-1">
