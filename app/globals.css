@@ -1101,9 +1101,11 @@ button.waybill-cell-value:focus-visible {
 
   .waybill-kicker,
   .waybill-label,
-  .waybill-muted,
+  .waybill-more,
   .waybill-note,
-  .waybill-cell-sub,
+  .waybill-cell-sub {
+    color: CanvasText;
+  }
 }
 
 .download-ring-track,
