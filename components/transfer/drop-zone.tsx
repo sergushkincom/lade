@@ -17,7 +17,7 @@ export function DropZone({
 
   return (
     <div
-      className="drop-zone flex flex-col gap-3 rounded-2xl border border-dashed px-4 py-4 focus-within:ring-3 focus-within:ring-ring"
+      className="drop-zone flex flex-col gap-3 rounded-lg border px-4 py-5 focus-within:ring-3 focus-within:ring-ring"
       data-over={over ? "true" : "false"}
       onDragEnter={(event) => {
         event.preventDefault();
@@ -41,7 +41,7 @@ export function DropZone({
     >
       <div className="flex items-center gap-3">
         <label htmlFor="lade-files" className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
-          <span className="drop-zone-icon flex size-11 shrink-0 items-center justify-center rounded-xl bg-card text-primary">
+          <span className="drop-zone-icon flex size-10 shrink-0 items-center justify-center rounded-md text-foreground">
             <UploadIcon className="size-5" aria-hidden="true" />
           </span>
           <span className="min-w-0">

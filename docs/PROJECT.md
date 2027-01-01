@@ -35,6 +35,6 @@ Teams that move heavy work between themselves and a client. Design, production, 
 - No accounts in this version. The link is the key. A separate manage link lets the sender replace files.
 - Do not copy names, text, screens, or assets from another product. Ideas and mechanics only.
 - No secrets in the repo.
-- Keep the interface business-like: graphite and paper, one orange, Geist, no decorative motion.
+- Keep the interface quiet: white or near-black, one orange, Geist, no decorative motion.
 - Demo size limits are on purpose.
 - Hosted on Cloudflare Pages at https://lade.sergushkin.dev as a static demo. No backend. The old Vercel project and its stores can be deleted after launch.

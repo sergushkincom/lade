@@ -402,7 +402,7 @@ export function Composer() {
         </div>
         <p className="text-xs text-muted-foreground">{savedAt ? `Draft saved ${formatClock(savedAt)}` : "Draft"}</p>
       </div>
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_332px] lg:items-stretch lg:gap-5">
+      <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start lg:gap-10">
         <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
           <div className={cn(files.length > 0 && "hidden lg:block")}>
             <DropZone onFiles={addFiles} onSample={files.length === 0 ? () => addFiles(createSamplePack()) : undefined} />
@@ -411,7 +411,7 @@ export function Composer() {
             <p className="text-sm text-muted-foreground lg:hidden">Add files to start a transfer.</p>
           ) : (
             <div className="flex flex-col gap-2">
-              <p className="text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase lg:hidden">Files · {files.length}</p>
+              <p className="text-sm text-muted-foreground lg:hidden">Files · {files.length}</p>
               <FileTable
                 rows={files.map(toRow)}
                 onRename={(id) => {
@@ -514,19 +514,19 @@ function RecentList({ transfers, query, now }: { transfers: PublicTransfer[]; qu
     return haystack.includes(query.trim().toLowerCase());
   });
   return (
-    <section className="hidden rounded-2xl border bg-card lg:block">
-      <div className="flex items-center justify-between px-4 py-3">
-        <h2 className="text-[11px] font-medium tracking-[0.08em] text-muted-foreground uppercase">Recent</h2>
+    <section className="hidden border-t border-border lg:block">
+      <div className="flex items-center justify-between py-3">
+        <h2 className="text-sm font-medium">Recent</h2>
         <a href="/transfers" className="focus-ring rounded-sm text-xs font-medium text-primary-ink">
           View all
         </a>
       </div>
       {filtered.length === 0 ? (
-        <p className="px-4 pb-4 text-sm text-muted-foreground">No transfers yet. The ones you send will show up here.</p>
+        <p className="pb-4 text-sm text-muted-foreground">No transfers yet. The ones you send will show up here.</p>
       ) : (
         <ul>
           {filtered.slice(0, 5).map((transfer) => (
-            <li key={transfer.token} className="flex items-center justify-between gap-3 border-t px-4 py-3 text-sm">
+            <li key={transfer.token} className="flex items-center justify-between gap-3 border-t border-border py-3 text-sm">
               <a href={`/t#${transfer.token}`} className="focus-ring min-w-0 truncate rounded-sm font-medium">
                 {transfer.title}
               </a>
