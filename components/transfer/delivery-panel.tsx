@@ -48,7 +48,7 @@ export function DeliveryPanel({
   onSubmit: () => void;
   disabled: boolean;
   sending: boolean;
-  /** all = the waybill. email = the letter. options = the terms. */
+  /** all = desktop column. email = the letter. options = the delivery rows. */
   part?: "all" | "email" | "options";
 }) {
   const showEmail = part === "all" || part === "email";
@@ -57,94 +57,81 @@ export function DeliveryPanel({
   return (
     <form
       className={cn(
-        "waybill",
-        part === "all" && "lg:col-start-2 lg:row-start-1 lg:sticky lg:top-2 lg:flex lg:max-h-[calc(100dvh-11.5rem)] lg:flex-col",
-        part === "email" && "waybill-letter",
+        "flex flex-col",
+        part === "all" && "border-t border-border pt-5 lg:col-start-2 lg:row-start-1 lg:sticky lg:top-2 lg:flex lg:max-h-[calc(100dvh-12rem)] lg:flex-col lg:border-t-0 lg:border-l lg:pt-0 lg:pl-8",
+        part === "email" && "gap-4",
       )}
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
       }}
     >
-      <div className={cn("waybill-paper", part === "all" && "lg:flex lg:max-h-[calc(100dvh-12.75rem)] lg:min-h-0 lg:flex-col")}>
-        {part === "all" || part === "options" ? <WaybillHead options={options} onChange={onChange} showRoute={part === "all"} /> : null}
-        <div className={cn(part === "all" && "waybill-scroll lg:min-h-0 lg:flex-1 lg:overflow-y-auto")}>
-          {showEmail ? <EmailFields options={options} onChange={onChange} /> : null}
-          {showOptions ? <OptionFields options={options} onChange={onChange} /> : null}
+      {part === "all" || part === "options" ? (
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="text-sm font-medium">Delivery</h2>
+          {part === "options" ? (
+            <button
+              type="button"
+              className="focus-ring rounded-sm text-sm text-muted-foreground"
+              aria-label={options.delivery === "email" ? "Switch to link delivery" : "Switch to email delivery"}
+              onClick={() => onChange({ delivery: options.delivery === "email" ? "link" : "email" })}
+            >
+              {options.delivery === "email" ? "Email" : "Link"}
+            </button>
+          ) : null}
         </div>
-        {part === "all" ? (
-          <div className="waybill-foot">
-            <HoldStamp />
-            <p className="waybill-note">
-              {options.passwordEnabled
-                ? "Recipients need the password and the link."
-                : "Anyone with the link can download until it expires."}
-            </p>
-            <Button type="submit" disabled={disabled || sending} className="waybill-send relative z-30 hidden h-11 w-full text-[15px] lg:inline-flex">
-              {sending ? "Sending" : "Send transfer"}
-              <SendIcon data-icon="inline-end" />
-            </Button>
-          </div>
-        ) : null}
-        {part === "options" ? <HoldStamp /> : null}
-      </div>
-    </form>
-  );
-}
-
-function WaybillHead({
-  options,
-  onChange,
-  showRoute,
-}: {
-  options: DeliveryOptions;
-  onChange: (patch: Partial<DeliveryOptions>) => void;
-  showRoute: boolean;
-}) {
-  return (
-    <header className="waybill-head">
-      <div className="waybill-head-row">
-        <h2 className="waybill-kicker">Waybill</h2>
-        <p className="waybill-mark">Lade</p>
-      </div>
-      {showRoute ? (
+      ) : null}
+      {part === "all" ? (
         <ToggleGroup
           type="single"
           value={options.delivery}
           onValueChange={(value) => {
             if (value === "email" || value === "link") onChange({ delivery: value });
           }}
-          className="waybill-route mt-2 grid w-full grid-cols-2 gap-1"
+          className="mt-4 grid w-full grid-cols-2 gap-0 border-b border-border"
           aria-label="How to deliver"
         >
-          <ToggleGroupItem value="email" className="waybill-route-item h-9 w-full">
+          <ToggleGroupItem
+            value="email"
+            className="h-9 w-full rounded-none! border-b-2 border-transparent bg-transparent text-muted-foreground shadow-none data-[state=on]:border-foreground data-[state=on]:bg-transparent data-[state=on]:text-foreground data-[state=on]:shadow-none"
+          >
             <MailIcon data-icon="inline-start" />
             Email
           </ToggleGroupItem>
-          <ToggleGroupItem value="link" className="waybill-route-item h-9 w-full">
+          <ToggleGroupItem
+            value="link"
+            className="h-9 w-full rounded-none! border-b-2 border-transparent bg-transparent text-muted-foreground shadow-none data-[state=on]:border-foreground data-[state=on]:bg-transparent data-[state=on]:text-foreground data-[state=on]:shadow-none"
+          >
             <Link2Icon data-icon="inline-start" />
             Link
           </ToggleGroupItem>
         </ToggleGroup>
-      ) : (
-        <button
-          type="button"
-          className="focus-ring mt-2 rounded-sm text-sm text-[color:var(--waybill-muted)]"
-          aria-label={options.delivery === "email" ? "Switch to link delivery" : "Switch to email delivery"}
-          onClick={() => onChange({ delivery: options.delivery === "email" ? "link" : "email" })}
-        >
-          {options.delivery === "email" ? "Email" : "Link"}
-        </button>
-      )}
-    </header>
-  );
-}
-
-function HoldStamp() {
-  return (
-    <aside className="waybill-stamp" aria-label="Files stay on this computer until you press Send">
-      <p className="waybill-stamp-copy">Held here. Files stay on this computer until you press Send.</p>
-    </aside>
+      ) : null}
+      <div className={cn(part === "all" && "lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pr-1")}>
+        {showEmail ? <EmailFields options={options} onChange={onChange} /> : null}
+        {showOptions ? <OptionRows options={options} onChange={onChange} /> : null}
+      </div>
+      {part === "all" ? (
+        <div className="lg:shrink-0 lg:border-t lg:border-border lg:bg-background lg:pt-3">
+          <p className="mt-5 text-xs leading-5 text-muted-foreground lg:mt-0">
+            Files stay on this computer until you press Send.
+            {" "}
+            {options.passwordEnabled
+              ? "Recipients need the password and the link."
+              : "Anyone with the link can download until it expires."}
+          </p>
+          <Button type="submit" disabled={disabled || sending} className="relative z-30 mt-3 hidden h-10 w-full lg:inline-flex">
+            {sending ? "Sending" : "Send transfer"}
+            <SendIcon data-icon="inline-end" />
+          </Button>
+        </div>
+      ) : null}
+      {part === "options" ? (
+        <p className="mt-4 text-sm leading-6 text-muted-foreground">
+          Files stay on this computer until you press Send.
+        </p>
+      ) : null}
+    </form>
   );
 }
 
@@ -156,7 +143,36 @@ function EmailFields({
   onChange: (patch: Partial<DeliveryOptions>) => void;
 }) {
   return (
-    <div className="waybill-block">
+    <div className="mt-5 flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        <label htmlFor="to" className="text-sm text-muted-foreground">
+          To
+        </label>
+        {options.delivery === "link" ? (
+          <p className="text-base leading-snug font-medium tracking-[-0.02em]">Anyone with the link</p>
+        ) : options.recipients.length > 0 ? (
+          <div className="flex items-start justify-between gap-3">
+            <p className="min-w-0 text-base leading-snug font-medium tracking-[-0.02em] break-words">{options.recipients[0]}</p>
+            <button
+              type="button"
+              className="focus-ring shrink-0 rounded-sm text-sm text-muted-foreground"
+              aria-label={`Remove ${options.recipients[0]}`}
+              onClick={() => onChange({ recipients: options.recipients.slice(1) })}
+            >
+              Remove
+            </button>
+          </div>
+        ) : null}
+        {options.recipients.length > 1 ? (
+          <p className="text-sm text-muted-foreground">and {options.recipients.length - 1} more</p>
+        ) : null}
+        <RecipientInput
+          id="to"
+          recipients={options.recipients}
+          placeholder={options.delivery === "link" ? "Optional name" : "name@studio.example"}
+          onChange={(recipients) => onChange({ recipients })}
+        />
+      </div>
       <Labeled label="From" htmlFor="from">
         <Input
           id="from"
@@ -165,54 +181,26 @@ function EmailFields({
           value={options.from}
           placeholder="you@studio.example"
           onChange={(event) => onChange({ from: event.target.value })}
-          className="waybill-input"
+          className="h-9 rounded-none border-0 border-b border-border bg-transparent px-0 shadow-none dark:bg-transparent focus-visible:border-foreground focus-visible:ring-3 focus-visible:ring-ring"
         />
       </Labeled>
-      <div className="waybill-to">
-        <label htmlFor="to" className="waybill-label">
-          To
-        </label>
-        {options.delivery === "link" ? (
-          <p className="waybill-addressee">Anyone with the link</p>
-        ) : options.recipients.length > 0 ? (
-          <div className="waybill-addressee-row">
-            <p className="waybill-addressee">{options.recipients[0]}</p>
-            <button
-              type="button"
-              className="focus-ring rounded-sm px-1 text-sm text-[color:var(--waybill-muted)]"
-              aria-label={`Remove ${options.recipients[0]}`}
-              onClick={() => onChange({ recipients: options.recipients.slice(1) })}
-            >
-              Remove
-            </button>
-          </div>
-        ) : null}
-        {options.recipients.length > 1 ? <p className="waybill-more">and {options.recipients.length - 1} more</p> : null}
-        <RecipientInput
-          id="to"
-          recipients={options.recipients}
-          large={options.recipients.length === 0 && options.delivery === "email"}
-          placeholder={options.delivery === "link" ? "Optional name" : "name@studio.example"}
-          onChange={(recipients) => onChange({ recipients })}
-        />
-      </div>
-      <Labeled label="Contents" htmlFor="title">
+      <Labeled label="Title" htmlFor="title">
         <Input
           id="title"
           value={options.title}
           placeholder="Q3 campaign — final delivery"
           onChange={(event) => onChange({ title: event.target.value })}
           required
-          className="waybill-input"
+          className="h-9 rounded-none border-0 border-b border-border bg-transparent px-0 shadow-none dark:bg-transparent focus-visible:border-foreground focus-visible:ring-3 focus-visible:ring-ring"
         />
       </Labeled>
-      <Labeled label="Note" htmlFor="message">
+      <Labeled label="Message" htmlFor="message">
         <Input
           id="message"
           value={options.message}
           placeholder="Short note for the recipient"
           onChange={(event) => onChange({ message: event.target.value })}
-          className="waybill-input"
+          className="h-9 rounded-none border-0 border-b border-border bg-transparent px-0 shadow-none dark:bg-transparent focus-visible:border-foreground focus-visible:ring-3 focus-visible:ring-ring"
         />
       </Labeled>
     </div>
@@ -221,8 +209,8 @@ function EmailFields({
 
 function Labeled({ label, htmlFor, children }: { label: string; htmlFor: string; children: React.ReactNode }) {
   return (
-    <div className="waybill-field">
-      <label htmlFor={htmlFor} className="waybill-label">
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor={htmlFor} className="text-sm text-muted-foreground">
         {label}
       </label>
       {children}
@@ -230,7 +218,7 @@ function Labeled({ label, htmlFor, children }: { label: string; htmlFor: string;
   );
 }
 
-function OptionFields({
+function OptionRows({
   options,
   onChange,
 }: {
@@ -246,106 +234,92 @@ function OptionFields({
   const when = now === null ? "" : formatDay(expiresAtFrom(options.expiry, new Date(now)));
 
   return (
-    <div className="waybill-terms">
-      <p className="waybill-label">Terms</p>
-      <div className="waybill-grid">
-        <div className="waybill-cell">
-          <span className="waybill-label" id="expiry-label">
-            Hold until
-          </span>
-          <Popover>
-            <PopoverTrigger asChild>
-              <button type="button" className="waybill-cell-value focus-ring" aria-labelledby="expiry-label">
-                {expiry.label}
-              </button>
-            </PopoverTrigger>
-            <PopoverContent align="start" className="w-40 p-1">
-              {EXPIRY_OPTIONS.map((option) => (
-                <Button
-                  key={option.id}
-                  type="button"
-                  variant={option.id === options.expiry ? "secondary" : "ghost"}
-                  className="w-full justify-start"
-                  onClick={() => onChange({ expiry: option.id })}
-                >
-                  {option.label}
-                </Button>
-              ))}
-            </PopoverContent>
-          </Popover>
-          <span className="waybill-cell-sub">{when}</span>
-        </div>
-        <div className="waybill-cell">
-          <span className="waybill-label">Access</span>
-          <span className="waybill-cell-value">{options.delivery === "email" ? "Email link" : "Open link"}</span>
-          <span className="waybill-cell-sub">{options.passwordEnabled ? "Password needed" : "Link is enough"}</span>
-        </div>
-        <div className="waybill-cell">
-          <label htmlFor="password-toggle" className="waybill-label">
-            Password
-          </label>
-          <div className="waybill-cell-row">
-            {options.passwordEnabled ? (
-              <Input
-                id="password"
-                aria-label="Password"
-                type="text"
-                autoComplete="off"
-                value={options.password}
-                onChange={(event) => onChange({ password: event.target.value })}
-                className="waybill-input waybill-input-inline"
-              />
-            ) : (
-              <span className="waybill-cell-value">Off</span>
-            )}
-            <Switch
-              id="password-toggle"
-              checked={options.passwordEnabled}
-              onCheckedChange={(checked) => onChange({ passwordEnabled: checked })}
-              aria-label="Password"
-            />
-          </div>
-        </div>
-        <div className="waybill-cell">
-          <label htmlFor="limit" className="waybill-label">
-            Downloads
-          </label>
+    <div className="mt-5 flex flex-col">
+      <Row label="Expires">
+        <span className="text-sm text-muted-foreground">{when}</span>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button type="button" variant="ghost" size="sm" className="h-7 px-2 font-medium">
+              {expiry.label}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="w-40 p-1">
+            {EXPIRY_OPTIONS.map((option) => (
+              <Button
+                key={option.id}
+                type="button"
+                variant={option.id === options.expiry ? "secondary" : "ghost"}
+                className="w-full justify-start"
+                onClick={() => onChange({ expiry: option.id })}
+              >
+                {option.label}
+              </Button>
+            ))}
+          </PopoverContent>
+        </Popover>
+      </Row>
+      <Row label="Password">
+        <Switch
+          id="password-toggle"
+          checked={options.passwordEnabled}
+          onCheckedChange={(checked) => onChange({ passwordEnabled: checked })}
+          aria-label="Password"
+        />
+      </Row>
+      {options.passwordEnabled ? (
+        <div className="border-b border-border py-2">
           <Input
-            id="limit"
-            inputMode="numeric"
-            aria-label="Download limit"
-            value={options.downloadLimit}
-            placeholder="No limit"
-            onChange={(event) => onChange({ downloadLimit: event.target.value.replace(/[^\d]/g, "").slice(0, 5) })}
-            className="waybill-input waybill-input-inline"
+            id="password"
+            aria-label="Password"
+            type="text"
+            autoComplete="off"
+            value={options.password}
+            placeholder="Password"
+            onChange={(event) => onChange({ password: event.target.value })}
+            className="h-9 rounded-none border-0 border-b border-border bg-transparent px-0 shadow-none dark:bg-transparent focus-visible:border-foreground focus-visible:ring-3 focus-visible:ring-ring"
           />
         </div>
-        <div className="waybill-cell hidden lg:flex">
-          <span className="waybill-label">Notify me</span>
-          <button
-            type="button"
-            className="waybill-cell-value focus-ring"
-            aria-label={`Notify me: ${notifyLabel[options.notify]}`}
-            onClick={() => {
-              const order: NotifyMode[] = ["first", "each", "off"];
-              const next = order[(order.indexOf(options.notify) + 1) % order.length];
-              onChange({ notify: next });
-            }}
-          >
-            {notifyLabel[options.notify]}
-          </button>
-        </div>
-        <div className="waybill-cell hidden lg:flex">
-          <span className="waybill-label">Region</span>
-          <span className="waybill-cell-value">{REGIONS[0].label}</span>
-        </div>
-      </div>
-      <div className="waybill-meta">
-        <div className="waybill-meta-row">
-          <span>End-to-end encryption</span>
-          <Switch id="e2ee" checked={options.e2ee} onCheckedChange={(checked) => onChange({ e2ee: checked })} aria-label="End-to-end encryption" />
-        </div>
-      </div>
+      ) : null}
+      <Row label="End-to-end encryption">
+        <Switch id="e2ee" checked={options.e2ee} onCheckedChange={(checked) => onChange({ e2ee: checked })} aria-label="End-to-end encryption" />
+      </Row>
+      <Row label="Download limit">
+        <Input
+          id="limit"
+          inputMode="numeric"
+          aria-label="Download limit"
+          value={options.downloadLimit}
+          placeholder="No limit"
+          onChange={(event) => onChange({ downloadLimit: event.target.value.replace(/[^\d]/g, "").slice(0, 5) })}
+          className="h-7 w-20 rounded-none border-0 bg-transparent px-0 text-right shadow-none dark:bg-transparent focus-visible:ring-3 focus-visible:ring-ring"
+        />
+      </Row>
+      <Row label="Notify me" className="hidden lg:flex">
+        <button
+          type="button"
+          className="focus-ring rounded-sm text-sm"
+          aria-label={`Notify me: ${notifyLabel[options.notify]}`}
+          onClick={() => {
+            const order: NotifyMode[] = ["first", "each", "off"];
+            const next = order[(order.indexOf(options.notify) + 1) % order.length];
+            onChange({ notify: next });
+          }}
+        >
+          {notifyLabel[options.notify]}
+        </button>
+      </Row>
+      <Row label="Storage region" className="hidden lg:flex">
+        <span className="text-sm text-muted-foreground">{REGIONS[0].label}</span>
+      </Row>
+    </div>
+  );
+}
+
+function Row({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("flex min-h-10 items-center justify-between gap-3 border-b border-border py-1", className)}>
+      <span className="text-sm">{label}</span>
+      <span className="flex items-center justify-end gap-2">{children}</span>
     </div>
   );
 }
@@ -353,13 +327,11 @@ function OptionFields({
 function RecipientInput({
   id,
   recipients,
-  large,
   placeholder,
   onChange,
 }: {
   id: string;
   recipients: string[];
-  large: boolean;
   placeholder: string;
   onChange: (recipients: string[]) => void;
 }) {
@@ -376,12 +348,12 @@ function RecipientInput({
   }
 
   return (
-    <div className="waybill-recipients">
+    <div className="flex min-h-9 flex-wrap items-center gap-1 border-b border-border py-1 focus-within:border-foreground">
       {recipients.slice(1).map((email) => (
         <button
           key={email}
           type="button"
-          className="focus-ring max-w-full truncate rounded-md bg-[color:var(--waybill-chip)] px-1.5 py-0.5 text-xs"
+          className="focus-ring max-w-full truncate rounded-md bg-muted px-1.5 py-0.5 text-xs"
           aria-label={`Remove ${email}`}
           onClick={() => onChange(recipients.filter((item) => item !== email))}
         >
@@ -402,7 +374,7 @@ function RecipientInput({
           }
           if (event.key === "Backspace" && draft === "") onChange(recipients.slice(0, -1));
         }}
-        className={cn("waybill-recipient-draft", large && "waybill-recipient-draft-large")}
+        className="h-7 min-w-16 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       />
     </div>
   );

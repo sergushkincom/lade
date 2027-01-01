@@ -32,7 +32,7 @@ import { cn } from "@/lib/utils";
 type Tone = "ready" | "muted" | "warn" | "bad";
 
 const toneClass: Record<Tone, string> = {
-  ready: "bg-accent-soft text-primary-ink",
+  ready: "bg-muted text-foreground",
   muted: "bg-surface-2 text-muted-foreground",
   warn: "bg-surface-2 text-foreground",
   bad: "bg-destructive/10 text-destructive",
@@ -161,7 +161,7 @@ export function SentList() {
         <>
           <div className="hidden overflow-hidden rounded-2xl border bg-card lg:block">
             <table className="w-full text-sm">
-              <thead className="bg-surface-2 text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+              <thead className="text-sm text-muted-foreground">
                 <tr>
                   <th scope="col" className="px-4 py-2 text-left font-medium">Title</th>
                   <th scope="col" className="px-2 py-2 text-left font-medium">Recipients</th>

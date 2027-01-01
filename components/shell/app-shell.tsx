@@ -157,7 +157,7 @@ export function AppShell({
             })}
           </nav>
           <div className="mt-auto p-3">
-            <div className="rounded-xl bg-surface-2 px-3 py-3">
+            <div className="border-t border-border px-1 pt-3">
               <p className="text-xs font-medium">Storage</p>
               <div
                 className="mt-2 h-1 overflow-hidden rounded-full bg-track"
