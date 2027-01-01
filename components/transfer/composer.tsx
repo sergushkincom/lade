@@ -402,7 +402,7 @@ export function Composer() {
         </div>
         <p className="text-xs text-muted-foreground">{savedAt ? `Draft saved ${formatClock(savedAt)}` : "Draft"}</p>
       </div>
-      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_332px] lg:items-stretch lg:gap-5">
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,1fr)_368px] lg:items-stretch lg:gap-5">
         <div className="flex min-w-0 flex-col gap-3 lg:col-start-1 lg:row-start-1">
           <div className={cn(files.length > 0 && "hidden lg:block")}>
             <DropZone onFiles={addFiles} onSample={files.length === 0 ? () => addFiles(createSamplePack()) : undefined} />
