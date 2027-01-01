@@ -30,4 +30,4 @@ Cloudflare Pages at https://lade.sergushkin.dev, static demo, no backend. The ol
 - Do not bring in another product's name, copy, screenshots, or assets. Not in code, comments, commits, or docs.
 - Do not commit secrets, `.env.local`, or `.data`.
 - Commits stay short and plain. Author them as Denys Sergushkin when he asks for that.
-- `npm run typecheck`, `npm run lint`, and `npm run build` should pass.
+- `npm run typecheck`, `npm run lint`, `npm run build`, and `npm run test:e2e` (accessibility, needs the build) should pass.
