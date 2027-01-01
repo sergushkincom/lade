@@ -69,9 +69,9 @@ export function FileTable({
 
   return (
     <div>
-      <div className="hidden overflow-hidden rounded-2xl border bg-card lg:block">
+      <div className="hidden lg:block">
         <table className="w-full text-sm">
-          <thead className="bg-surface-2 text-[11px] tracking-[0.08em] text-muted-foreground uppercase">
+          <thead className="text-sm text-muted-foreground">
             <tr>
               <th scope="col" className="px-4 py-2 text-left font-medium">Name</th>
               <th scope="col" className="w-16 px-2 py-2 text-left font-medium">Type</th>
@@ -176,7 +176,7 @@ export function FileTable({
               data-file-row={row.id}
               tabIndex={0}
               aria-label={`Preview ${row.name}`}
-              className={cn("file-row focus-ring flex cursor-pointer items-center gap-3 rounded-xl border bg-card px-3 py-2.5", motion.className)}
+              className={cn("file-row focus-ring flex cursor-pointer items-center gap-3 border-b border-border px-0 py-3", motion.className)}
               style={motion.style}
               onClick={() => setPreviewId(row.id)}
               onKeyDown={(event) => openFromKeyboard(event, () => setPreviewId(row.id))}
