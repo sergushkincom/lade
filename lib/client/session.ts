@@ -8,6 +8,15 @@ const sentKey = "lade-sent";
 const draftKey = "lade-draft";
 const workspaceKey = "lade-workspace";
 
+/** A browser that blocks site data throws on `localStorage`. The page keeps working without saving. */
+export function writeItem(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* blocked or full */
+  }
+}
+
 export function readSent(): SavedTransfer[] {
   if (typeof window === "undefined") return [];
   try {
@@ -20,7 +29,7 @@ export function readSent(): SavedTransfer[] {
 
 export function rememberSent(entry: SavedTransfer) {
   const next = [entry, ...readSent().filter((item) => item.token !== entry.token)].slice(0, 40);
-  localStorage.setItem(sentKey, JSON.stringify(next));
+  writeItem(sentKey, JSON.stringify(next));
 }
 
 export function manageTokenFor(token: string) {
@@ -52,14 +61,18 @@ export function readDraft(): Partial<DraftOptions> | null {
 }
 
 export function writeDraft(draft: DraftOptions) {
-  localStorage.setItem(draftKey, JSON.stringify(draft));
+  writeItem(draftKey, JSON.stringify(draft));
 }
 
 export function readWorkspace() {
   if (typeof window === "undefined") return "Atlas Studio";
-  return localStorage.getItem(workspaceKey) || "Atlas Studio";
+  try {
+    return localStorage.getItem(workspaceKey) || "Atlas Studio";
+  } catch {
+    return "Atlas Studio";
+  }
 }
 
 export function writeWorkspace(name: string) {
-  localStorage.setItem(workspaceKey, name);
+  writeItem(workspaceKey, name);
 }
