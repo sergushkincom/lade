@@ -102,8 +102,9 @@ export function AppShell({
           <div className="px-3">
             <Popover>
               <PopoverTrigger asChild>
-                <Button variant="outline" className="h-10 w-full justify-start gap-2 px-2 font-normal" aria-label={`Workspace ${workspace}`}>
-                  <Avatar className="size-6">
+                <Button variant="outline" className="h-10 w-full justify-start gap-2 px-2 font-normal">
+                  <span className="sr-only">Workspace</span>
+                  <Avatar className="size-6" aria-hidden="true">
                     <AvatarFallback className="bg-foreground text-[11px] text-background">
                       {workspace.slice(0, 1).toUpperCase()}
                     </AvatarFallback>
