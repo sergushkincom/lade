@@ -1,5 +1,6 @@
 import { zipSync } from "fflate";
 
+import { writeItem } from "@/lib/client/session";
 import { getDemoFile } from "@/lib/demo/files";
 import { fileId, hashPassword, manageToken, publicToken, verifyPassword } from "@/lib/transfers/crypto";
 import { expiresAtFrom, extensionOf, regionById, slugify } from "@/lib/transfers/format";
@@ -74,18 +75,22 @@ export type DemoPatch =
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/** Stands in for storage when the browser blocks it, so a new transfer still opens in this tab. */
+let memory: DemoRecord[] = [];
+
 function readAll(): DemoRecord[] {
   if (typeof window === "undefined") return [];
   try {
     const parsed = JSON.parse(localStorage.getItem(KEY) ?? "[]") as DemoRecord[];
     return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return [];
+    return memory;
   }
 }
 
 function writeAll(records: DemoRecord[]) {
-  localStorage.setItem(KEY, JSON.stringify(records));
+  memory = records;
+  writeItem(KEY, JSON.stringify(records));
 }
 
 function save(record: DemoRecord) {
